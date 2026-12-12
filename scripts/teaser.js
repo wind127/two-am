@@ -1,0 +1,207 @@
+// Short portrait reel for the repository. Only fictional apartments appear.
+// Requires an FFmpeg executable with libx264 and AAC. Run from project root.
+import { createCanvas, GlobalFonts } from '@napi-rs/canvas'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { drawRoom } from '../public/room-art.js'
+import { drawRoof } from '../public/roof.js'
+import { drawSky } from '../public/sky.js'
+import { seeds } from '../public/seeds.js'
+import { renderLoop } from '../public/music.js'
+
+mkdirSync('.tmp', { recursive: true })
+GlobalFonts.registerFromPath('public/fusion.woff2', 'Pixel')
+const w = 540,
+  h = 960,
+  fps = 12,
+  duration = 16
+const frame = createCanvas(w, h),
+  ctx = frame.getContext('2d')
+ctx.imageSmoothingEnabled = false
+const sky = createCanvas(w, h)
+drawSky(sky.getContext('2d'), w, h, 0, { x: 448, y: 140, radius: 27 })
+const roof = createCanvas(536, 45)
+drawRoof(roof.getContext('2d'))
+const ink = '#11132e',
+  milk = '#fff2d0',
+  gold = '#ffcb7d',
+  mint = '#8ceccf'
+const cache = new Map()
+function room(id, step, lit = seeds[id - 1].lit) {
+  const key = [id, step, lit].join('-')
+  if (!cache.has(key)) {
+    const tile = createCanvas(160, 104)
+    drawRoom(tile.getContext('2d'), { ...seeds[id - 1], lit }, step)
+    cache.set(key, tile)
+  }
+  return cache.get(key)
+}
+function box(x, y, width, height, c) {
+  ctx.fillStyle = c
+  ctx.fillRect(x, y, width, height)
+}
+function text(value, y, size = 24, color = milk, shadow = ink) {
+  ctx.font = size + 'px Pixel'
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'center'
+  if (shadow) {
+    ctx.fillStyle = shadow
+    ctx.fillText(value, w / 2, y + Math.ceil(size / 13))
+  }
+  ctx.fillStyle = color
+  ctx.fillText(value, w / 2, y)
+}
+function star(x, y) {
+  box(x - 7, y - 1, 15, 3, gold)
+  box(x - 1, y - 7, 3, 15, gold)
+  box(x - 3, y - 3, 7, 7, milk)
+}
+function building(y, tick, lights = true) {
+  ctx.drawImage(roof, 2, y)
+  box(8, y + 44, 524, h, ink)
+  box(12, y + 44, 516, h, '#383866')
+  for (let row = 0; row < 5; row++) {
+    const base = y + 50 + row * 137
+    for (let col = 0; col < 3; col++) {
+      const x = 18 + col * 172,
+        id = 16 - row * 3 + col,
+        who = seeds[id - 1]
+      const lit = who.lit && (lights || row > 1)
+      box(x - 4, base - 3, 168, 133, ink)
+      ctx.drawImage(room(id, (tick + id * 3) % 12, lit), x, base)
+      box(x, base + 104, 160, 23, '#222145')
+      box(x + 7, base + 113, 6, 6, lit ? mint : '#7f7d9c')
+      ctx.save()
+      ctx.translate(x + 80 - w / 2, 0)
+      text(who.name, base + 116, 16, lit ? milk : '#c0bada')
+      ctx.restore()
+    }
+    box(7, base + 130, 526, 2, '#736da3')
+  }
+}
+function detail(tile, offset = 0) {
+  ctx.save()
+  ctx.translate(offset, 0)
+  box(20, 309, 500, 334, ink)
+  box(23, 312, 494, 328, '#7d72aa')
+  box(26, 315, 488, 322, ink)
+  ctx.drawImage(tile, 30, 320, 480, 312)
+  ctx.restore()
+}
+function render(i) {
+  const t = i / fps,
+    tick = Math.floor(i / 3) % 12
+  ctx.drawImage(sky, 0, 0)
+  text('夜 猫 公 寓', 89, 23, '#c5c6ff')
+  star(170, 89)
+  star(370, 89)
+  if (t < 4) {
+    text('凌晨两点，', 196, 52)
+    text('还有谁没睡？', 271, 60, milk, '#a15e71')
+    building(352 - Math.round(t * 18), tick)
+  } else if (t < 8) {
+    const elapsed = t - 4
+    const id = elapsed < 1.5 ? 16 : elapsed < 2.65 ? 13 : 15
+    text('点亮你的房间', 206, 47)
+    text('701 室', 271, 24, gold)
+    detail(room(id, tick, elapsed > 0.38))
+    box(70, 680, 400, 58, '#141539ed')
+    text(
+      elapsed < 0.38
+        ? '…'
+        : id === 16
+          ? '赶工  /  书架  /  小猫'
+          : id === 13
+            ? '画画  /  唱片  /  樱花粉'
+            : '发呆  /  鱼缸  /  薄荷绿',
+      709,
+      26
+    )
+  } else if (t < 12) {
+    const elapsed = t - 8
+    const dx = elapsed < 0.75 ? Math.round(4 * Math.sin(24 * elapsed)) : 0
+    text('敲敲隔壁的窗', 206, 47)
+    text('602 室  ·  小卷', 271, 24, gold)
+    detail(room(17, tick), dx)
+    if (elapsed > 0.8) {
+      const y = 670 + Math.round(28 * Math.max(0, 1.2 - elapsed))
+      box(49, y + 6, 442, 106, ink)
+      box(49, y, 442, 106, milk)
+      box(240, y - 5, 60, 14, '#f6ad79')
+      text('窗 边 便 签', y + 30, 18, '#805057', null)
+      text('今晚有月亮，别忘了抬头。', y + 71, 30, ink, null)
+    }
+  } else {
+    text('给还没睡的人', 194, 48)
+    text('留一盏灯。', 267, 56, gold, '#884961')
+    text('你想住在哪一间？', 350, 25)
+    building(416 + Math.round((t - 12) * 5), tick, t > 12.5)
+  }
+  box(0, 880, w, 80, '#10122f')
+  text('夜猫公寓  ·  示例画面', 908, 19, '#d2d0f9')
+  if (t > 15.5) box(0, 0, w, h, 'rgba(9,10,31,' + (t - 15.5) * 1.9 + ')')
+}
+
+const cover = process.argv.includes('--proof')
+if (cover) {
+  for (const n of [1, 7, 10, 14]) {
+    render(n * fps)
+    writeFileSync('.tmp/teaser-' + n + '.png', frame.toBuffer('image/png'))
+  }
+} else {
+  writeFileSync('.tmp/train.wav', renderLoop(3))
+  const proc = spawn(
+    process.env.FFMPEG || 'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-y',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgba',
+      '-s',
+      '540x960',
+      '-framerate',
+      String(fps),
+      '-i',
+      'pipe:0',
+      '-i',
+      '.tmp/train.wav',
+      '-vf',
+      'scale=1080:1920:flags=neighbor,fps=24,format=yuv420p',
+      '-c:v',
+      'libx264',
+      '-threads',
+      '3',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '17',
+      '-c:a',
+      'aac',
+      '-af',
+      'volume=14dB,afade=t=in:d=0.25,afade=t=out:st=14.9:d=1.1',
+      '-ar',
+      '44100',
+      '-b:a',
+      '128k',
+      '-t',
+      String(duration),
+      '-movflags',
+      '+faststart',
+      'docs/night.mp4',
+    ],
+    { stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true }
+  )
+  const done = once(proc, 'close')
+  await once(proc, 'spawn')
+  for (let i = 0; i < duration * fps; i++) {
+    render(i)
+    if (!proc.stdin.write(Buffer.from(ctx.getImageData(0, 0, w, h).data))) await once(proc.stdin, 'drain')
+  }
+  proc.stdin.end()
+  const [code] = await done
+  if (code !== 0) throw new Error('FFmpeg exit ' + code)
+}

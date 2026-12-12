@@ -1,0 +1,218 @@
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdirSync, realpathSync } from 'node:fs'
+import { readFile, realpath, stat } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { extname, join, resolve, sep } from 'node:path'
+import { openHouse, RequestError } from './lib/house.js'
+import { renderLoop } from './public/music.js'
+
+const MIME = new Map(
+  Object.entries({
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.woff2': 'font/woff2',
+  })
+)
+
+function headers(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Referrer-Policy', 'same-origin')
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "media-src 'self' blob:",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+    ].join('; ')
+  )
+}
+
+function json(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+  res.end(JSON.stringify(data))
+}
+
+// Range support for native audio decoders. At most three short, public loops.
+const radio = new Map()
+function serveMusic(req, res, song) {
+  if (!radio.has(song)) radio.set(song, renderLoop(song))
+  const wav = radio.get(song)
+  const range = req.headers.range
+  const part = range?.match(/^bytes=(\d+)-(\d*)$/)
+  const start = part ? Number(part[1]) : 0
+  const end = part?.[2] ? Math.min(Number(part[2]), wav.length - 1) : wav.length - 1
+  if (start > end) {
+    res.writeHead(416, { 'Content-Range': 'bytes */' + wav.length })
+    return res.end()
+  }
+  if (part) res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + wav.length)
+  res.writeHead(part ? 206 : 200, {
+    'Content-Type': 'audio/wav',
+    'Accept-Ranges': 'bytes',
+    'Content-Length': end - start + 1,
+    'Cache-Control': 'public, max-age=3600',
+  })
+  res.end(req.method === 'HEAD' ? null : wav.subarray(start, end + 1))
+}
+
+async function file(res, root, rawPath, head) {
+  const path = rawPath === '/' ? '/index.html' : rawPath
+  const type = MIME.get(extname(path))
+  const missing = new RequestError(404, '页面不存在')
+  // Match a small set of path components. Never decode separators, dot segments
+  // or Windows drive/stream names. Also check the real target of any symlink.
+  if (!type || !/^\/(?:[\w-]+\/)*[\w-][\w.-]*$/.test(path)) throw missing
+  try {
+    const actual = await realpath(join(root, path))
+    if (!actual.startsWith(root + sep)) throw missing
+    const info = await stat(actual)
+    if (!info.isFile()) throw missing
+    const data = head ? null : await readFile(actual)
+    res.writeHead(200, {
+      'Content-Type': type,
+      'Content-Length': data?.length ?? info.size,
+      'Cache-Control': 'no-cache',
+    })
+    res.end(data)
+  } catch (error) {
+    if (['ENOENT', 'ENOTDIR', 'EACCES'].includes(error.code)) throw missing
+    throw error
+  }
+}
+
+function checkSource(req, origin) {
+  const { origin: from, host } = req.headers
+  const site = req.headers['sec-fetch-site']
+  const same = origin ? from === origin : from === 'http://' + host || from === 'https://' + host
+  if ((from && !same) || (site && !['same-origin', 'none'].includes(site))) {
+    throw new RequestError(403, '请在本站操作')
+  }
+}
+
+function session(req, res, origin) {
+  let token = req.headers.cookie?.match(/(?:^|;\s*)twoam=([A-Za-z\d_-]{43})(?:;|$)/)?.[1]
+  if (!token) {
+    token = randomBytes(32).toString('base64url')
+    const tls =
+      req.socket.encrypted || origin?.startsWith('https:') || req.headers.origin?.startsWith('https:')
+    // Strict cookies may be omitted on an external navigation to an API URL.
+    // Never overwrite an existing room key on such a visit.
+    if (['same-origin', 'none', undefined].includes(req.headers['sec-fetch-site'])) {
+      res.setHeader(
+        'Set-Cookie',
+        'twoam=' + token + '; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict' + (tls ? '; Secure' : '')
+      )
+    }
+  }
+  return createHash('sha256').update(token).digest('hex')
+}
+
+async function parseBody(req) {
+  if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
+    throw new RequestError(415, '请使用 JSON 提交')
+  }
+  const chunks = []
+  let length = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    length += chunk.length
+    if (length > 4096) throw new RequestError(413, '提交的内容过长')
+    chunks.push(chunk)
+  }
+  try {
+    const text = new TextDecoder('utf8', { fatal: true }).decode(Buffer.concat(chunks))
+    const value = JSON.parse(text)
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value
+  } catch {
+    /* Return a single public error for invalid JSON and malformed UTF-8. */
+  }
+  throw new RequestError(400, '请求格式有误')
+}
+
+export function createHouseServer({
+  database,
+  seeds,
+  assets = join(import.meta.dirname, 'public'),
+  now = Date.now,
+  publicOrigin,
+  trustProxy = false,
+}) {
+  const origin = publicOrigin ? new URL(publicOrigin).origin : null
+  const root = realpathSync(assets)
+  const house = openHouse(database, seeds)
+  const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_000 }, async (req, res) => {
+    headers(res)
+    try {
+      const path = req.url.split('?', 1)[0]
+      const method = req.method
+      if (!path.startsWith('/api/')) {
+        if (!['GET', 'HEAD'].includes(method)) throw new RequestError(405, '不支持这种请求')
+        const song = path.match(/^\/radio\/([123])\.wav$/)
+        if (song) return serveMusic(req, res, Number(song[1]))
+        await file(res, root, path, method === 'HEAD')
+        return
+      }
+      if (!['GET', 'POST', 'DELETE'].includes(method)) throw new RequestError(405, '不支持这种请求')
+      if (method !== 'GET') checkSource(req, origin)
+      const query = new URLSearchParams(req.url.slice(path.length))
+      const body = method === 'POST' ? await parseBody(req) : null
+      const user = session(req, res, origin)
+      if (path === '/api/room' && body && 'expectedId' in body && res.hasHeader('Set-Cookie')) {
+        throw new RequestError(409, '请允许本站使用 Cookie，刷新后再入住')
+      }
+      // Opt in only behind one trusted reverse proxy that overwrites X-Real-IP.
+      const ip = (trustProxy && req.headers['x-real-ip']) || req.socket.remoteAddress
+      const data = house.handle({ method, path, body, query, user, ip, time: now() })
+      json(res, 200, data)
+    } catch (error) {
+      req.resume()
+      if (error instanceof RequestError) json(res, error.status, { error: error.message })
+      else {
+        console.error(error)
+        json(res, 500, { error: '夜楼暂时出了点问题，请稍后重试' })
+      }
+    }
+  })
+  house.tick(now())
+  const timer = setInterval(() => {
+    try {
+      house.tick(now())
+    } catch (error) {
+      console.error('Snapshot failed', error)
+    }
+  }, 10_000)
+  timer.unref()
+  server.on('close', () => {
+    clearInterval(timer)
+    house.close()
+  })
+  return server
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+  const { seeds } = await import('./public/seeds.js')
+  const { HOST = '127.0.0.1', PORT = '3000', DATA_DIR = './data', PUBLIC_ORIGIN, TRUST_PROXY } = process.env
+  const dir = resolve(DATA_DIR)
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  const server = createHouseServer({
+    database: join(dir, 'two-am.sqlite'),
+    seeds,
+    publicOrigin: PUBLIC_ORIGIN,
+    trustProxy: TRUST_PROXY === '1',
+  })
+  server.listen(Number(PORT), HOST, () => {
+    console.log('Two AM · http://' + HOST + ':' + server.address().port)
+  })
+  for (const event of ['SIGINT', 'SIGTERM']) process.once(event, () => server.close())
+}

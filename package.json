@@ -1,0 +1,21 @@
+{
+  "name": "two-am",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "playwright test",
+    "evaluate": "npm test && npm run test:e2e"
+  },
+  "description": "凌晨两点，还有谁没睡？一栋会亮灯的像素公寓。",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@napi-rs/canvas": "^1.2.1",
+    "@playwright/test": "^1.66.0"
+  },
+  "engines": {
+    "node": ">=22.17"
+  }
+}

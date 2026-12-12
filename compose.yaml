@@ -1,0 +1,20 @@
+services:
+  night:
+    build: .
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${TWO_AM_PORT:-3000}:3000"
+    environment:
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      TRUST_PROXY: "${TRUST_PROXY:-0}"
+    volumes:
+      - night-data:/var/lib/two-am
+
+volumes:
+  night-data:
