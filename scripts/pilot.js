@@ -50,10 +50,10 @@ function temporaryCertificate() {
       '-keyout',
       '-',
     ],
-    { encoding: 'utf8', windowsHide: true, timeout: 15000 }
+    { encoding: 'utf8', windowsHide: true, timeout: 15000 },
   )
   const key = result.stdout?.match(
-    /-----BEGIN (?:EC )?PRIVATE KEY-----[^]*?-----END (?:EC )?PRIVATE KEY-----/
+    /-----BEGIN (?:EC )?PRIVATE KEY-----[^]*?-----END (?:EC )?PRIVATE KEY-----/,
   )?.[0]
   const cert = result.stdout?.match(/-----BEGIN CERTIFICATE-----[^]*?-----END CERTIFICATE-----/)?.[0]
   if (result.status !== 0 || !key || !cert)
@@ -88,7 +88,7 @@ function legacyResident(database) {
       seeds.length + 1,
       owner,
       JSON.stringify({ ...profile, name: '归来的灯' }),
-      3
+      3,
     )
   } finally {
     db.close()
@@ -143,7 +143,7 @@ async function pilot() {
       (reply) => {
         res.writeHead(reply.statusCode, reply.headers)
         reply.pipe(res)
-      }
+      },
     )
     upstream.on('error', () => {
       if (!res.headersSent) res.writeHead(502)
@@ -185,7 +185,7 @@ async function pilot() {
         const [res] = await response
         assert.ok(
           res.socket.authorized && res.socket.getPeerCertificate().fingerprint256 === pin,
-          '无法验证演练证书'
+          '无法验证演练证书',
         )
         assert.equal(res.statusCode, status, path + ' 返回状态异常')
         requests++
@@ -242,8 +242,21 @@ async function pilot() {
     assert.equal((await old('/api/bottles')).received[0].id, bottle.id)
     await old('/api/bottles/reply', { expectedId: first.me, id: bottle.id, text: '有回音了' })
     assert.equal((await newcomer('/api/portrait?expectedId=' + me)).answered, 1)
+    const { night } = await newcomer('/api/porch')
+    const lamp = { kind: 'lamp', night, expectedId: me }
+    const guest = { ...lamp, expectedId: first.me }
+    await newcomer('/api/porch/post', { ...lamp, text: '这一盏灯留在屋顶' })
+    const { lamp: picked } = await old('/api/porch/pick', guest)
+    assert.equal(picked.text, '这一盏灯留在屋顶')
+    await old('/api/porch/thank', { ...guest, id: picked.id })
+    await old('/api/porch/post', { ...guest, kind: 'radio', text: '午夜的一首歌' })
+    const { radio } = await newcomer('/api/porch/pick', { ...lamp, kind: 'radio' })
+    assert.equal(radio.text, '午夜的一首歌')
+    await newcomer('/api/porch?expectedId=' + first.me, undefined, 409)
     now += 1000
     const scene = await newcomer('/api/snapshot')
+    const { report: observed } = await old('/api/observation')
+    assert.deepEqual(observed, { date: scene.date, online: 2, counts: null })
     assert.equal(scene.online, 2)
     assert.ok(!JSON.stringify(scene).includes(text))
     assert.ok(scene.rooms.every((room) => !('mood' in room)))
@@ -252,6 +265,7 @@ async function pilot() {
     assert.equal((await newcomer('/api/state')).me, me)
     assert.equal((await newcomer('/api/moods')).mine, null)
     assert.equal((await newcomer('/api/bottles')).sent[0].reply, '有回音了')
+    assert.equal((await newcomer('/api/porch?expectedId=' + me)).radio.text, radio.text)
     const list = (await newcomer('/api/future?expectedId=' + me)).letters
     assert.equal(list.length, 1)
     assert.ok(!('text' in list[0]) && !list[0].ready)
@@ -269,6 +283,10 @@ async function pilot() {
     assert.deepEqual(summary(restored.path, now), before)
     now = letter.opensAt - 1
     await restart(restored.path)
+    const recovered = await newcomer('/api/porch?expectedId=' + me)
+    assert.ok(recovered.echoes.some((e) => e.kind === 'lamp'))
+    assert.equal(recovered.radio, null)
+    assert.deepEqual((await newcomer('/api/observation?date=' + observed.date)).report, observed)
     await newcomer('/api/future/open', open, 403)
     now++
     assert.equal((await newcomer('/api/state')).due, 1)
@@ -288,6 +306,7 @@ async function pilot() {
     console.log('本机 HTTPS 演练通过 · 虚构身份与独立数据库')
     console.log('证书验证通过的请求', requests, '· 预期拒绝', denials, '· 旧住户 1 · 新入住 1')
     console.log('服务重启 1 次 · 在线备份 1 份 · 新目录还原 1 次 · 到期拆信 1 封')
+    console.log('留灯接力、匿名投稿、跨夜回音与两点观察归档均已验证')
     console.log('次日和第七日回访均为 1/1 · 互动 1/1 · 回信 1/1 · 分享 0/1 · 样本不足')
   } finally {
     agent.destroy()

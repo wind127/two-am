@@ -8,7 +8,7 @@ const ZONE = 8 * 3600000
 const SELF = 21
 const moods = ['miss', 'work', 'linger', 'quiet', 'hope', 'rest']
 const weather = ['clear', 'rain', 'meteor', 'snow', 'storm']
-const names = { room: '房间', note: '便签', bottle: '漂流瓶' }
+const names = { room: '房间', note: '便签', bottle: '漂流瓶', lamp: '留灯', radio: '电台' }
 const visitors = [
   {
     ...seeds[2],
@@ -87,6 +87,7 @@ function room(id) {
 function addNote(room, author, name, text, createdAt) {
   const id = ++sequence
   notes.unshift({ id, room, author, name, text, createdAt })
+  if (room === SELF && author !== SELF) echo('note', id, author, createdAt)
   return { id }
 }
 addNote(19, 20, visitors[1].name, '示例便签 · 好喜欢你窗台上的兔子。', now())
@@ -94,6 +95,7 @@ addNote(20, 19, visitors[0].name, '示例便签 · 记得给明天留一点时�
 
 function received(peer, text, createdAt) {
   const id = ++sequence
+  echo('bottle', id, peer, createdAt)
   bottles.unshift({
     id,
     peer,
@@ -149,6 +151,101 @@ export function advanceDay() {
   mood = null
   if (own) visits.add(date(time + DAY))
   return offset
+}
+
+// These small fictional exchanges exist only in the walkthrough. The production
+// server never imports the adapter. Every returned note and poster is labelled.
+const nights = new Map()
+const echoes = []
+const broadcasts = [
+  ['最近一次抬头看天，是什么时候？', '下班时，晚霞挂在高架桥上。', '雨刚停，河面上有两个月亮。'],
+  ['今天遇见了什么小小的好事？', '楼下的小猫愿意让我摸摸头了。', '巷口的桂花开了。'],
+  ['如果现在有一班夜车，你想去哪儿？', '去山顶等一场日出。', '去海边，看渡轮回港。'],
+  ['哪种声音让你觉得安心？', '窗台上很轻很轻的雨声。', '洗衣机停止后，屋里传来的呼噜声。'],
+]
+const nightOf = (time) => date(time - 6 * 3_600_000)
+function echo(kind, target, peer, createdAt) {
+  echoes.unshift({ id: ++sequence, peer, kind, target, createdAt, read: false })
+}
+function inbox() {
+  return echoes.filter((e) => {
+    if (!visible(e.peer)) return false
+    if (e.kind === 'note') return notes.some((n) => n.id === e.target && allowedNote(n))
+    if (e.kind === 'lamp' || e.kind === 'radio') return true
+    return present('bottle', e.target)
+  }).sort((a, b) => Number(a.read) - Number(b.read))
+}
+
+function porch(path, data, time, expected) {
+  const night = nightOf(time)
+  const index = Math.floor(Date.parse(night) / DAY) % broadcasts.length
+  const [topic, ...answers] = broadcasts[index]
+  const empty = { night, topic, mine: { lamp: null, radio: null }, lamp: null, radio: null, echoes: [], unread: 0 }
+  if (path === 'porch' && expected === null) return empty
+  check(own && String(expected) === String(SELF), '请先点亮自己的房间')
+  if (!nights.has(night)) {
+    nights.set(night, {
+      mine: empty.mine,
+      picks: { lamp: null, radio: null },
+      // Both neighbors can appear on the radio, but the visitor can pick only one lamp.
+      pool: visitors.flatMap(({ id: peer }, i) => ['lamp', 'radio'].map((kind) => ({
+        id: ++sequence, peer, kind, thanked: false,
+        text: kind === 'radio' ? '【示例投稿】' + answers[i] :
+          '【示例留灯】' + (i ? '楼梯口留了灯，慢慢上楼。' : '晚归的人，给你留了窗边的位置。'),
+      }))),
+    })
+  }
+  const { mine, picks, pool } = nights.get(night)
+  const allowed = (post) => post && visible(post.peer) && present(post.kind, post.id)
+  const shown = (post) => allowed(post)
+    ? { id: post.id, text: post.text, thanked: post.thanked } : null
+  if (path !== 'porch') {
+    check(data.night === night, '早上六点已换夜，请重新打开')
+    const { kind } = data
+    if (path === 'porch/read') {
+      check(Array.isArray(data.ids) && data.ids.length <= 50)
+      for (const item of inbox()) if (data.ids.includes(item.id)) item.read = true
+    } else {
+      check(kind === 'lamp' || kind === 'radio')
+      if (path === 'porch/post') {
+        const text = clean(data.text, 80)
+        check(!mine[kind] || mine[kind].text === text, '这一晚已经写过了')
+        if (!mine[kind]) {
+          mine[kind] = { id: ++sequence, text }
+          const neighbor = visitors.find((r) => visible(r.id))
+          if (neighbor) echo(kind, mine[kind].id, neighbor.id, time)
+        }
+      } else if (path === 'porch/pick') {
+        if (kind === 'radio' || !picks.lamp) {
+          const choices = pool.filter((p) => p.kind === kind && allowed(p))
+          picks[kind] = choices.find((p) => p !== picks[kind]) || choices[0] || null
+        }
+      } else {
+        const post = pool.find((p) => p.kind === kind && p.id === data.id && p.opened)
+        check(allowed(post), '找不到这段示例文字')
+        post.thanked = true
+      }
+    }
+  }
+  for (const p of Object.values(picks)) if (p) p.opened = true
+  const messages = inbox()
+  return {
+    night, topic, mine, lamp: shown(picks.lamp), radio: shown(picks.radio),
+    echoes: messages.slice(0, 50).map(({ id, kind, createdAt, read }) => ({ id, kind, createdAt, read })),
+    unread: messages.filter((e) => !e.read).length,
+  }
+}
+
+function observation(requested, time) {
+  const latest = date(time - 2 * 3_600_000)
+  const stamp = requested || latest
+  if (stamp !== latest && !pictures.has(stamp)) return { report: null }
+  // Independent fixture, never derived from a room, a message or a real visitor.
+  const counts = [4, 3, 3, 2, 2, 1]
+  const start = Math.floor(Date.parse(stamp) / DAY) % counts.length
+  return { report: {
+    date: stamp, demo: true, online: 18, counts: [...counts.slice(start), ...counts.slice(0, start)],
+  } }
 }
 
 function moodMap(time) {
@@ -259,6 +356,10 @@ function mail(method, path, data, time) {
       starred: delivered,
       reply: delivered ? '【示例回信】你的瓶子停在了灯塔下面。送你一颗星，晚安。' : null,
     })
+    if (delivered) {
+      echo('reply', id, peer, time)
+      echo('star', id, peer, time)
+    }
     return { id, delivered }
   }
   if (path === 'bottles/pick') {
@@ -293,6 +394,10 @@ function moderate(path, { kind, id }, time) {
   if (kind === 'room') peer = id
   if (kind === 'note') peer = notes.find((n) => n.id === id)?.author
   if (kind === 'bottle') peer = bottles.find((b) => b.id === id)?.peer
+  if (kind === 'lamp' || kind === 'radio') {
+    const pool = nights.get(nightOf(time))?.pool || []
+    peer = pool.find((p) => p.opened && p.kind === kind && p.id === id)?.peer
+  }
   check(
     visitors.some((r) => r.id === peer),
     '仅可在本页处理演示邻居的内容'
@@ -324,10 +429,19 @@ function route(path, data, options) {
         growth: growth(),
         snapshot: lastPhoto,
         restricted: false,
+        echoes: own ? inbox().filter((e) => !e.read).length : 0,
         bottles: unread(),
         due: future.filter((l) => !l.read && l.opensAt <= time).length,
         inbox: notes.find((n) => n.room === SELF && n.author !== SELF && allowedNote(n))?.id || 0,
       }
+    case 'GET observation':
+      return observation(query.get('date'), time)
+    case 'GET porch':
+    case 'POST porch/post':
+    case 'POST porch/pick':
+    case 'POST porch/thank':
+    case 'POST porch/read':
+      return porch(key, data, time, expected)
     case 'GET snapshot': {
       const picture = pictures.get(query.get('date') || lastPhoto)
       check(picture, '这天还没有合影，试试推进一天')

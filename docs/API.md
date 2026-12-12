@@ -8,6 +8,8 @@ node server.js
 
 默认入口为 http://127.0.0.1:3000/ 。Node 22 的内置 SQLite 可能打印实验性功能提示。
 
+4.0 接口扩展见[留灯、午夜电台和回音](PORCH.md)与[夜间指标](NIGHT-METRICS.md)。服务器只发布 public 目录，运营后台另行在本机运行。
+
 | 环境变量 | 默认值 | 用法 |
 | --- | --- | --- |
 | HOST | 127.0.0.1 | 容器内如需对外监听可设为 0.0.0.0 |
@@ -15,6 +17,7 @@ node server.js
 | DATA_DIR | ./data | 需要持久化的私有可写目录，不能置于 public 下 |
 | PUBLIC_ORIGIN | 空 | 反代部署填写对外源，例如 https://night.example.org 。启用 HTTPS 后浏览器的身份 Cookie 加上 Secure |
 | TRUST_PROXY | 关闭 | 仅当服务端口只能由可信反向代理访问，且代理会覆盖 X-Real-IP 时设为 1 |
+| PILOT_HASH | 空 | 可选的[试住门禁](TRIAL.md)，需 HTTPS 公网源 |
 | METRICS | 1 | 设为 0 停止新统计事件，保留正常成长 |
 | BACKUP_DIR | 空 | 非空时启动及定时进行在线备份。Compose 默认指向卷内 db/backups |
 | BACKUP_INTERVAL_HOURS | 24 | 自动备份间隔，1 至 168 的整数 |
@@ -36,7 +39,7 @@ node server.js
 | 请求 | 参数 | 返回 |
 | --- | --- | --- |
 | GET /healthz | 无 | ok，仅检查进程响应，不发 Cookie |
-| GET /api/state | 无 | rooms、me、online、snapshot、inbox、bottles、due（已到期未拆的本人未来信数）、restricted、growth、weather、nextWeather、changesAt |
+| GET /api/state | 可选 X-Scene-Key 请求头 | rooms（未变化时可省略）、sceneKey、echoes、me、online、snapshot、inbox、bottles、due（已到期未拆的本人未来信数）、restricted、growth、weather、nextWeather、changesAt |
 | POST /api/event | event 仅接受 visit 或 share | 前台访问返回 growth，分享返回 ok |
 | POST /api/room | 下方列出的全部房间资料，可附 tabId | id |
 | POST /api/presence | tabId 字符串、online 布尔值 | ok |
@@ -102,3 +105,18 @@ node --test test/server.test.js test/server-load.test.js
 测试启动临时回环 HTTP 服务，使用内存 SQLite。覆盖多访客身份隔离、多标签页与超时、清晨快照和错过采样、留言权限、限流、无效输入、静态文件边界、服务进程连接重建与并发请求。重建测试保留同一份内存数据库，并重新打开服务连接。
 
 负载用例创建 200 个独立住户身份和 18 个示例房间。20 个预热请求之后，以并发 20 连续读取 10 批状态。每次检查房主、房间总数和在线数，输出端到端 p50、p95、最大值，要求 p95 小于 1 秒。时延包括本地 HTTP 往返和 JSON 解析。测试固定时钟，不包含公网、磁盘写入、反代和持续高频心跳的开销。
+
+## 可见房间同步
+
+初次 GET /api/state 返回所有当前可见房间与 sceneKey，及本人最近未读回音数 echoes。浏览器下一次可将原值随 X-Scene-Key 请求头传回，房间完全相同时，响应会省略 rooms，其他个人字段正常更新。没有上一份数组时不要传这个请求头。所有接口响应继续禁用 HTTP 缓存。可见房间集合改变、灯灭、敲窗或编辑房间都会使原摘要失效。
+
+摘要针对可见数组计算，不能用作登录凭证。服务端只复用同一个数组的编码结果，查看者若有屏蔽或隐藏房间，会根据可见范围重新筛选。住户的身份、未读数、私人信件和操作权限不在共享数据中。
+
+## 两点观察
+
+GET /api/observation 返回最近一期的 report。未拍摄时为 null。传入 ?date=2026-12-12 可以看指定日期，格式错误返回 400，没有该期返回 404。服务端只在北京时间 02:00 这一分钟和当日合影一起归档，不会补造错过的场景。归档与合影同一数据库事务，但数据分表存放。海报在浏览器打开时渲染为 1080 × 1440 像素 PNG。
+
+- date 为合影所在的北京时间日期。online 为当时亮灯的真实住户总数，排除示例与被隐藏的房间。个人屏蔽不会改变这份全楼汇总。
+- 统计当时主动公开心情的亮灯住户。达到十份时，counts 依次为想念、赶工、晚睡、放空、期待、休息的数量。否则返回 null。未选择的住户只计亮灯数，十份是整组门槛，个别类别仍可能只有一人。
+- 观察表不含身份、房间或正文。与合影、实时页面结合仍可能推断个别住户的情况。移除心情、关灯、屏蔽或事后隐藏均不会回写旧的汇总。
+- 分享复制的房间与观察链接可带 from=room 或 from=report。只记录来源类别，不附分享者身份。来源和局限见[按夜统计](NIGHT-METRICS.md)。

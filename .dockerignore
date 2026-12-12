@@ -8,6 +8,7 @@ lib/*
 scripts/*
 !scripts/backup.js
 !scripts/metrics.js
+!scripts/night-metrics.js
 !scripts/moderate.js
 !public/
 public/*

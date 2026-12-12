@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="night.css" />
     <link rel="stylesheet" href="diary.css" />
+    <link rel="stylesheet" href="porch.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -39,6 +40,7 @@
         <h1>凌晨两点，还有谁没睡？</h1>
         <div id="stats"><span>正在寻找亮着的窗…</span></div>
         <div class="rooftop" role="group" aria-label="屋顶夜话">
+          <button id="porch"><span data-icon="lantern"></span><span id="porch-label">留一盏灯</span><span id="echo-count" hidden></span></button>
           <button id="moods"><span data-icon="town"></span>情绪地图</button>
           <button id="portrait"><span data-icon="star"></span>夜猫报告</button>
           <button id="future"><span data-icon="mail"></span>未来信<span hidden id="due"></span></button>

@@ -96,6 +96,19 @@ try {
     }
     await post('moods', { expectedId: id, mood: moods[n % 6] })
     if (n === 0) {
+      const { night } = await (await fetch(url + '/api/porch')).json()
+      await post('porch/post', {
+        kind: 'lamp',
+        expectedId: id,
+        night,
+        text: '今天走过河边，看到一盏像橘子一样的路灯。把它留给你。',
+      })
+      await post('porch/post', {
+        kind: 'radio',
+        expectedId: id,
+        night,
+        text: '洗好的床单，和一觉睡到自然醒的星期天。',
+      })
       const bottle = await post('bottles/pick', {})
       await post('bottles/star', { id: bottle.id })
       await post('bottles/reply', { id: bottle.id, text: '那我把愿望也分给你。' })
@@ -107,6 +120,14 @@ try {
   await page.locator('#moods').click()
   await page.locator('[data-mood=hope]').click()
   await page.screenshot({ path: 'docs/moods.png' })
+  await page.locator('#close').click()
+  await page.locator('#porch').click()
+  for (const section of ['lamp', 'radio']) {
+    await page.locator('[data-page=' + section + ']').click()
+    await page.locator('#porch-pick').click()
+    await page.locator('#porch-thank').waitFor()
+    await page.screenshot({ path: 'docs/' + section + '.png' })
+  }
   await page.locator('#close').click()
   await page.locator('#portrait').click()
   await page.locator('#save-report:enabled').waitFor()

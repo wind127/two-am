@@ -12,6 +12,7 @@ services:
       - "127.0.0.1:${TWO_AM_PORT:-3000}:3000"
     environment:
       PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      PILOT_HASH: "${PILOT_HASH:-}"
       TRUST_PROXY: "${TRUST_PROXY:-0}"
       METRICS: "${METRICS:-1}"
       BACKUP_DIR: /var/lib/two-am/db/backups

@@ -21,18 +21,28 @@ function evidence(db, report) {
   if (report.kind === 'note') {
     return db.prepare('SELECT name,text FROM notes WHERE id=?').get(report.target) ?? null
   }
+  if (report.kind === 'lamp' || report.kind === 'radio') {
+    return (
+      db.prepare('SELECT text FROM porch_posts WHERE kind=? AND id=?').get(report.kind, report.target) ?? null
+    )
+  }
   const item = db
     .prepare(
       `SELECT
     CASE WHEN sender=? THEN 'reply' ELSE 'bottle' END AS side,
     CASE WHEN sender=? THEN reply ELSE text END AS text
-    FROM bottles WHERE id=?`
+    FROM bottles WHERE id=?`,
     )
     .get(report.reporter, report.reporter, report.target)
   return item ?? null
 }
 
-export function moderate(db, [command = 'list', argument, before, ...rest], now = Date.now()) {
+export function moderate(
+  db,
+  [command = 'list', argument, before, ...rest],
+  now = Date.now(),
+  inTransaction = false,
+) {
   const fields = 'id,kind,target,reason,createdAt,status,reviewedAt'
   if (rest.length) throw new Error(usage)
   if (command === 'list') {
@@ -41,7 +51,7 @@ export function moderate(db, [command = 'list', argument, before, ...rest], now 
     const cursor = before === undefined ? Number.MAX_SAFE_INTEGER : positive(before)
     const reports = db
       .prepare(
-        `SELECT ${fields} FROM social_reports WHERE id<? AND (status=? OR ?='all') ORDER BY id DESC LIMIT 50`
+        `SELECT ${fields} FROM social_reports WHERE id<? AND (status=? OR ?='all') ORDER BY id DESC LIMIT 50`,
       )
       .all(cursor, filter, filter)
     return { reports }
@@ -50,7 +60,7 @@ export function moderate(db, [command = 'list', argument, before, ...rest], now 
     throw new Error(usage)
   const id = positive(argument)
   const detail = command === 'show'
-  db.exec(detail ? 'BEGIN' : 'BEGIN IMMEDIATE')
+  if (!inTransaction) db.exec(detail ? 'BEGIN' : 'BEGIN IMMEDIATE')
   try {
     const report = db.prepare(`SELECT ${fields},reporter FROM social_reports WHERE id=?`).get(id)
     if (!report) throw new Error('未找到这条举报')
@@ -70,23 +80,23 @@ export function moderate(db, [command = 'list', argument, before, ...rest], now 
         db.prepare('INSERT INTO social_hidden(kind,target) VALUES(?,?)').run(kind, target)
         changes = db
           .prepare(
-            "UPDATE social_reports SET status='hidden',reviewedAt=? WHERE kind=? AND target=? AND status='pending'"
+            "UPDATE social_reports SET status='hidden',reviewedAt=? WHERE kind=? AND target=? AND status='pending'",
           )
           .run(now, kind, target)
       } else {
         db.prepare('DELETE FROM social_hidden WHERE kind=? AND target=?').run(kind, target)
         changes = db
           .prepare(
-            "UPDATE social_reports SET status='restored',reviewedAt=? WHERE kind=? AND target=? AND status='hidden'"
+            "UPDATE social_reports SET status='restored',reviewedAt=? WHERE kind=? AND target=? AND status='hidden'",
           )
           .run(now, kind, target)
       }
       result = { ok: true, action: command, reportId: id, kind, target, updated: changes.changes }
     }
-    db.exec('COMMIT')
+    if (!inTransaction) db.exec('COMMIT')
     return result
   } catch (err) {
-    db.exec('ROLLBACK')
+    if (!inTransaction) db.exec('ROLLBACK')
     throw err
   }
 }

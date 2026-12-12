@@ -5,6 +5,7 @@ import { readFile, realpath, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { openHouse, RequestError } from './lib/house.js'
+import { trialGate } from './lib/trial.js'
 import { renderLoop } from './public/music.js'
 import { privatePath, scheduleBackups } from './scripts/backup.js'
 
@@ -18,7 +19,7 @@ const MIME = new Map(
     '.webp': 'image/webp',
     '.ico': 'image/x-icon',
     '.woff2': 'font/woff2',
-  })
+  }),
 )
 
 function headers(res) {
@@ -37,7 +38,7 @@ function headers(res) {
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'self'",
-    ].join('; ')
+    ].join('; '),
   )
 }
 
@@ -46,9 +47,29 @@ function json(res, status, data) {
   res.end(JSON.stringify(data))
 }
 
+// The only shared buffer is the array of *visible* windows. A blocked viewer
+// receives a different array. Identity, weather and inbox counters are always fresh.
+function stateWriter() {
+  const cache = new WeakMap()
+  return (req, res, { rooms, ...personal }) => {
+    let scene = cache.get(rooms)
+    if (!scene) {
+      const buffer = Buffer.from(JSON.stringify(rooms))
+      scene = { buffer, key: createHash('sha256').update(buffer).digest('base64url') }
+      cache.set(rooms, scene)
+    }
+    const tail = JSON.stringify({ ...personal, sceneKey: scene.key })
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+    if (req.headers['x-scene-key'] === scene.key) return res.end(tail)
+    res.write('{"rooms":')
+    res.write(scene.buffer)
+    res.end(',' + tail.slice(1))
+  }
+}
+
 // Range support for native audio decoders. At most three short, public loops.
 const radio = new Map()
-function serveMusic(req, res, song) {
+function serveMusic(req, res, song, privateTrial) {
   if (!radio.has(song)) radio.set(song, renderLoop(song))
   const wav = radio.get(song)
   const range = req.headers.range
@@ -64,12 +85,12 @@ function serveMusic(req, res, song) {
     'Content-Type': 'audio/wav',
     'Accept-Ranges': 'bytes',
     'Content-Length': end - start + 1,
-    'Cache-Control': 'public, max-age=3600',
+    'Cache-Control': privateTrial ? 'private, no-store' : 'public, max-age=3600',
   })
   res.end(req.method === 'HEAD' ? null : wav.subarray(start, end + 1))
 }
 
-async function file(req, res, root, rawPath, head, assets) {
+async function file(req, res, root, rawPath, head, assets, privateTrial) {
   const path = rawPath === '/' ? '/index.html' : rawPath
   const type = MIME.get(extname(path))
   const missing = new RequestError(404, '页面不存在')
@@ -100,9 +121,9 @@ async function file(req, res, root, rawPath, head, assets) {
     const zipped = acceptsGzip && !!item.gzip
     const data = zipped ? item.gzip : item.source
     const tag = '"' + item.hash + (zipped ? '-gz' : '') + '"'
-    res.setHeader('Vary', 'Accept-Encoding')
+    res.setHeader('Vary', privateTrial ? 'Authorization, Accept-Encoding' : 'Accept-Encoding')
     res.setHeader('ETag', tag)
-    res.setHeader('Cache-Control', 'public, no-cache')
+    res.setHeader('Cache-Control', privateTrial ? 'private, no-store' : 'public, no-cache')
     if (
       (req.headers['if-none-match'] || '')
         .split(',')
@@ -148,7 +169,7 @@ function session(req, res, origin) {
           '; Path=/; Max-Age=' +
           seconds +
           '; HttpOnly; SameSite=Strict' +
-          (tls ? '; Secure' : '')
+          (tls ? '; Secure' : ''),
       )
     }
   }
@@ -192,6 +213,7 @@ export function createHouseServer({
   publicOrigin,
   trustProxy = false,
   metricsEnabled = true,
+  pilotHash,
 }) {
   let origin = null
   if (publicOrigin) {
@@ -206,14 +228,22 @@ export function createHouseServer({
     }
     origin = url.origin
   }
+  const gate = trialGate(pilotHash, origin)
   const root = realpathSync(assets)
   const staticFiles = new Map()
+  const writeState = stateWriter()
   const house = openHouse(database, seeds)
   const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_000 }, async (req, res) => {
     headers(res)
     try {
       const path = req.url.split('?', 1)[0]
       const method = req.method
+      // Only trust an explicitly configured reverse proxy that overwrites X-Real-IP.
+      const ip = (trustProxy && req.headers['x-real-ip']) || req.socket.remoteAddress
+      if (pilotHash) {
+        res.setHeader('Vary', 'Authorization')
+        if (!gate(req, res, ip, now())) return
+      }
       if (path === '/healthz' && method === 'GET') {
         json(res, 200, { ok: true })
         return
@@ -221,8 +251,8 @@ export function createHouseServer({
       if (!path.startsWith('/api/')) {
         if (!['GET', 'HEAD'].includes(method)) throw new RequestError(405, '不支持这种请求')
         const song = path.match(/^\/radio\/([123])\.wav$/)
-        if (song) return serveMusic(req, res, Number(song[1]))
-        await file(req, res, root, path, method === 'HEAD', staticFiles)
+        if (song) return serveMusic(req, res, Number(song[1]), pilotHash)
+        await file(req, res, root, path, method === 'HEAD', staticFiles, pilotHash)
         return
       }
       if (!['GET', 'POST', 'DELETE'].includes(method)) throw new RequestError(405, '不支持这种请求')
@@ -233,13 +263,9 @@ export function createHouseServer({
       if (path === '/api/room' && body && 'expectedId' in body && res.hasHeader('Set-Cookie')) {
         throw new RequestError(409, '请允许本站使用 Cookie，刷新后再入住')
       }
-      // Opt in only behind one trusted reverse proxy that overwrites X-Real-IP.
-      const ip = (trustProxy && req.headers['x-real-ip']) || req.socket.remoteAddress
       const measure = metricsEnabled && req.headers['sec-gpc'] !== '1' && req.headers.dnt !== '1'
       const key =
-        method === 'POST' && (path === '/api/future' || path === '/api/future/open')
-          ? diaryKey()
-          : undefined
+        method === 'POST' && (path === '/api/future' || path === '/api/future/open') ? diaryKey() : undefined
       const data = house.handle({
         method,
         path,
@@ -252,6 +278,7 @@ export function createHouseServer({
         diaryKey: key,
       })
       if (method === 'POST' && path === '/api/future') renew()
+      if (method === 'GET' && path === '/api/state') return writeState(req, res, data)
       json(res, 200, data)
     } catch (error) {
       req.resume()
@@ -290,6 +317,7 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
     publicOrigin: PUBLIC_ORIGIN,
     trustProxy: TRUST_PROXY === '1',
     metricsEnabled: process.env.METRICS !== '0',
+    pilotHash: process.env.PILOT_HASH,
   })
   const backups = scheduleBackups({ database })
   server.on('close', () => backups.stop())

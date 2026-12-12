@@ -1,10 +1,24 @@
 # 凌晨两点，还有谁没睡？
 
-**夜猫公寓 3.0** 是一栋可以住进去的像素小楼。点亮一扇窗，找到同样舍不得今天的人。把一封匿名短笺放进海里，明天回来看看，有没有人给你送了一颗星。
+**夜猫公寓 4.0 · 今夜，有人等你**。窗外的末班车开走了。给下一位路过的住户留一句晚安，关灯去睡。明晚再来，听听那盏灯有没有回音。
 
-[3.0 竖屏短片](docs/diary.mp4) · [夜猫卡样例](docs/night-card.png) · [部署说明](docs/DEPLOY.md) · [实测报告](docs/EVALUATION-v3.md) · [合成数据看板](docs/metrics-demo.html)
+[16 秒短片](docs/lights.mp4) · [手机界面](docs/mobile.png) · [两点观察样图](docs/observation.png) · [部署说明](docs/DEPLOY.md) · [实测报告](docs/EVALUATION-v4.md) · [按夜统计样例](docs/night-metrics-demo.html)
 
 ![夜猫公寓的星空、屋顶和房间](docs/apartment.png)
+
+## 你走了，灯还亮着
+
+在屋顶点「留一盏灯」。住户每晚可以留一句话，七天内只有一位邻居能接到。对方可以说声谢谢。点「午夜电台」看今晚的问题，随机读一段回答。每天北京时间早上六点换题。这里的电台是文字互动，右上角的夜间电台可以放音乐。
+
+有未读消息时，屋顶入口显示「昨夜回音」。便签、漂流瓶、星星和感谢都会出现在里面。接到的灯和电台文字只在当晚展示，服务器仍保有明文。请不要填写个人信息。详见[留灯、投稿与回音](docs/PORCH.md)。
+
+<p align="center">
+  <img src="docs/lamp.png" alt="一位住户接到屋顶留的灯" width="260">
+  <img src="docs/radio.png" alt="午夜电台今夜话题" width="260">
+  <img src="docs/observation.png" alt="带有模拟标记的两点观察海报" width="260">
+</p>
+
+**今夜同频**　公开心情后，地图告诉你此刻还有多少位住户和你一样。每晚北京时间 02:00，服务器保存[两点观察](docs/API.md#两点观察)汇总。公开心情的亮灯住户不足十人时，只数灯火。可在屋顶夜话、情绪地图或合影里打开，长按保存图片或复制当期链接。
 
 ## 今晚还醒着的理由
 
@@ -68,7 +82,9 @@ node server.js
 
 ## 观察试住效果
 
-从[第一批夜猫试住计划](docs/PILOT.md)开始。先请一小组人走一遍投信和回访，再分批观察 100 位新住户，最终观察 1,000 位访客和 300 位新住户。文档附有可配短片使用的邀请草稿。
+从[首批试住计划](docs/PILOT.md)开始。第一批可以先邀请 30 人，开启[小范围试住门禁](docs/TRIAL.md)。样本足够后再分批扩大。另备有[推广文案和短片](docs/LAUNCH.md)。
+
+运行 `npm run ops` 打开[本机值班室](docs/OPS.md)，查看举报和两套真实统计。`npm run metrics:night` 按北京时间 06:00 换夜，统计入住速度、24 小时内互动与回应、次夜和第七夜回访、分享入口带来的入住。`npm run metrics:night-demo` 使用虚构住户验证[夜间口径](docs/NIGHT-METRICS.md)。
 
 运行 `npm run metrics` 查看本地浏览器去重汇总。`node scripts/metrics.js --html data/pilot-01.html` 生成只保存在本机的新报告。运行 `npm run metrics:demo` 可用 420 位虚构访客检查计算方法。
 
@@ -86,9 +102,11 @@ npm run solo
 
 `npm test` 覆盖服务端、负载、绘图、统计与恢复。`npm run test:e2e` 运行三种浏览器引擎。`npm run pilot` 用 OpenSSL 验证[隔离 HTTPS 环境](docs/PILOT-HTTPS.md)中的反代、重启和备份还原。`npm run solo` 构建并验证[单人试住版](docs/DIARY.md#单人试住)。浏览器测试不使用正式住户数据。
 
-[3.0 计划与验收](docs/PLAN-v3.md) · [本次评测](docs/EVALUATION-v3.md) · [2.0 基线](docs/EVALUATION-v2.md) · [初版基线](docs/EVALUATION.md)
+[4.0 计划与验收](docs/PLAN-v4.md) · [本次评测](docs/EVALUATION-v4.md) · [3.0 基线](docs/EVALUATION-v3.md) · [2.0 基线](docs/EVALUATION-v2.md) · [初版基线](docs/EVALUATION.md)
 
 ## 制作素材
+
+`node scripts/lights-video.js` 可复现[灯火短片](docs/lights.mp4)和[模拟海报](docs/observation.png)。只生成海报可加 `--poster`。短片是创作的接灯故事，不取用任何真实住户的房间或消息。
 
 `node scripts/preview.js` 使用独立演示楼与可调时钟重绘预览图、明信片和夜猫卡。随后运行 `node scripts/teaser.js --diary` 可生成 3.0 夜记短片。`--bottle` 生成[漂流瓶短片](docs/bottle.mp4)，去掉参数可生成[初版敲窗短片](docs/night.mp4)。三支竖屏短片各 16 秒，配乐为原创曲目《末班电车》，需要支持 libx264 与 AAC 的 FFmpeg，可通过 FFMPEG 环境变量指定路径。素材均使用虚构住户。
 

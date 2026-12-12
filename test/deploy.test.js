@@ -23,7 +23,7 @@ test('容器清单包含运行入口、审核及备份依赖，仅在本机映�
   const docker = file('Dockerfile')
   const allow = file('.dockerignore')
   const compose = file('compose.yaml')
-  for (const tool of ['backup', 'moderate', 'metrics']) {
+  for (const tool of ['backup', 'moderate', 'metrics', 'night-metrics']) {
     const path = 'scripts/' + tool + '.js'
     assert.ok(docker.includes(path))
     assert.ok(allow.split(/\r?\n/).includes('!' + path))

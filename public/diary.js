@@ -33,7 +33,7 @@ function visitor(section, app) {
     title[section],
     `<canvas id="invitation" class="banner" width="264" height="88" aria-hidden="true"></canvas>
  <p class="explanation">${copy}</p><div class="actions">${action('diary-enroll', 'house', '点亮房间', 'gold')}</div>`,
-    'diary'
+    'diary',
   )
   drawEnvelope($('#invitation'), section === 'portrait')
   $('#diary-enroll').onclick = app.enroll
@@ -52,7 +52,7 @@ async function map(holder, me, app) {
   if (!valid(holder)) return
   let selected = Math.max(
     0,
-    districts.findIndex(([key]) => key === data.mine)
+    districts.findIndex(([key]) => key === data.mine),
   )
   holder.innerHTML = `<div class="town-banner">
  <canvas class="banner" width="264" height="116" id="district" aria-hidden="true"></canvas>
@@ -60,7 +60,8 @@ async function map(holder, me, app) {
  <div class="field" id="mood-line"><strong></strong><span class="small"></span></div>
  <div class="actions"><button id="meet" type="button">去串门</button>
  ${action('choose-mood', me ? 'light' : 'house', me ? '公开这份心情' : '入住后选心情', 'gold')}</div>
- <p class="small explanation" id="privacy">点一栋楼可以查看。公开后，你亮灯时别人可以从这里拜访你的房间。关灯时隐藏，北京时间午夜或服务重启后清空。</p>
+ <div class="field"><span id="together"></span><button class="link" id="hourly">两点观察</button></div>
+ <p class="small explanation" id="privacy">点一栋楼可以查看。公开后，亮灯时别人可从这里拜访你。关灯时隐藏，北京时间午夜或重启后清空。凌晨两点有至少 10 位亮灯住户公开心情时，分类人数会留在观察图上。</p>
  <div class="field" id="my-choice" hidden><span></span><button class="link" id="cancel-mood">撤下心情</button></div>`
   const scene = $('#district'),
     choices = [...holder.querySelectorAll('[data-mood]')]
@@ -84,6 +85,10 @@ async function map(holder, me, app) {
     })
     const [key, phrase] = districts[selected]
     const own = districts.find((d) => d[0] === data.mine)
+    const matches = own ? data.groups.find((g) => g.key === data.mine).ids.filter((id) => id !== me) : []
+    $('#together').textContent = own
+      ? '今夜同频 · ' + (matches.length ? '还有 ' + matches.length + ' 人和你一样' : '还在等一位同伴')
+      : '今夜同频 · ' + n.reduce((sum, k) => sum + k, 0) + ' 人公开了心情'
     label.textContent = phrase
     count.textContent = n[selected] ? n[selected] + ' 人亮着灯' : '还没有人亮灯'
     meet.hidden = !peers().length
@@ -99,7 +104,7 @@ async function map(holder, me, app) {
       (b.onclick = () => {
         selected = i
         paint()
-      })
+      }),
   )
   scene.onclick = (e) => {
     const rect = scene.getBoundingClientRect()
@@ -143,6 +148,7 @@ async function map(holder, me, app) {
   }
   choose.onclick = () => publish(choose, districts[selected][0])
   cancel.onclick = () => publish(cancel, null)
+  $('#hourly').onclick = () => app.openPorch('report')
   meet.onclick = () =>
     run(meet, async () => {
       const key = selected
@@ -187,7 +193,7 @@ async function report(holder, me, app) {
       stats.replies +
       ' 封，获星 ' +
       stats.stars +
-      ' 颗。'
+      ' 颗。',
   )
   $('#print').append(canvas)
   $('#method p').textContent = name.reason
@@ -253,7 +259,7 @@ async function future(holder, me, app) {
             '过去的我来信了',
             `<p class="small">${today(letter.createdAt)} 寄出 · 北京时间</p><article id="paper" tabindex="0"></article>
     <div class="actions">${action('to-list', 'mail', '回到信匣') + action('again', 'star', '再写一封', 'gold')}</div>`,
-            'diary'
+            'diary',
           )
           $('#paper').textContent = letter.text
           $('#to-list').onclick = () => openPage('future', app)
@@ -281,7 +287,7 @@ function compose(me, app) {
  <div class="switches periods">${[7, 30, 365].map((d) => `<button type="button" aria-pressed="${d === 7}" data-days="${d}">${d} 天</button>`).join('')}</div>
  <p class="small">封好后不能修改或提前拆开。每天最多 3 封。请保留此浏览器的 Cookie，失去钥匙无法找回。</p>
  <div class="actions">${action('not-now', 'close', '返回信匣')}<button id="seal" class="gold" type="submit">封好这封信</button></div></form>`,
-    'diary'
+    'diary',
   )
   const form = $('#future-form'),
     input = form.querySelector('textarea'),

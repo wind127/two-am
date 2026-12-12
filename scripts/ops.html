@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>夜猫公寓 · 值班室</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #11142e;
+        color: #fff4da;
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1100px;
+        padding: 20px clamp(12px, 4vw, 44px) 50px;
+      }
+      header,
+      nav,
+      .row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0;
+        letter-spacing: 2px;
+      }
+      nav {
+        justify-content: flex-start;
+        border-bottom: 1px solid #69688d;
+        margin-top: 20px;
+        gap: 4px;
+      }
+      button,
+      select {
+        border: 1px solid #595f8a;
+        color: inherit;
+        border-radius: 5px;
+        background: #262a51;
+        font: inherit;
+        min-height: 42px;
+        padding: 4px 14px;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: #ffdc88;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #ffdc88;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      nav button {
+        border: 0;
+        background: none;
+        border-radius: 0;
+        font-weight: bold;
+        padding: 9px clamp(7px, 2vw, 22px);
+      }
+      nav button[aria-pressed='true'] {
+        color: #ffdc88;
+        box-shadow: 0 3px #ffdc88;
+      }
+      small,
+      label,
+      #notice {
+        color: #c3c9e8;
+      }
+      #notice {
+        min-height: 28px;
+        margin: 15px 0;
+      }
+      header small {
+        color: #8ce2d3;
+      }
+      #urgent {
+        color: #ffb4a8;
+      }
+      iframe {
+        width: 100%;
+        border: 0;
+        min-height: 70vh;
+        background: white;
+      }
+      #queue {
+        margin: 14px 0;
+      }
+      article {
+        margin: 0 0 12px;
+        padding: 16px;
+        background: #1b2043;
+        border-left: 3px solid #7676a4;
+        overflow-wrap: anywhere;
+      }
+      article strong {
+        color: #ffdc88;
+      }
+      blockquote {
+        padding: 12px;
+        margin: 12px 0;
+        background: #11142e;
+        white-space: pre-wrap;
+      }
+      article .row {
+        justify-content: flex-start;
+      }
+      #more {
+        width: 100%;
+      }
+    </style>
+    <script src="/client.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>夜猫公寓 · 值班室</h1>
+        <small>仅本机可用 · 请勿转发入口或截图</small>
+      </div>
+      <button id="update">刷新</button>
+    </header>
+    <nav aria-label="值班功能">
+      <button data-view="reviews" aria-pressed="true">举报 <span id="urgent"></span></button
+      ><button data-view="night" aria-pressed="false">按夜统计</button
+      ><button data-view="calendar" aria-pressed="false">自然日</button>
+    </nav>
+    <p id="notice" role="status"></p>
+    <main>
+      <section id="desk">
+        <label
+          >处理状态
+          <select id="filter">
+            <option value="pending">待处理</option>
+            <option value="hidden">已隐藏</option>
+            <option value="dismissed">已忽略</option>
+            <option value="restored">已恢复</option>
+            <option value="all">全部</option>
+          </select></label
+        >
+        <p>
+          <small
+            >查看时仅显示被举报一侧的当前内容。隐藏会同时处理该内容的其他待办。处理结果会立即影响公寓。</small
+          >
+        </p>
+        <div id="queue"></div>
+        <button hidden id="more">查看更早的举报</button>
+      </section>
+      <iframe hidden title="运营汇总" sandbox></iframe>
+    </main>
+  </body>
+</html>

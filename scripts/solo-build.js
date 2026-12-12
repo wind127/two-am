@@ -6,7 +6,7 @@ import { renderLoop } from '../public/music.js'
 
 const root = resolve(import.meta.dirname, '..')
 const src = join(root, 'public')
-const dist = join(root, '.tmp', 'solo-v3', 'dist')
+const dist = join(root, '.tmp', 'solo-v4', 'dist')
 mkdirSync(join(dist, 'radio'), { recursive: true })
 const read = (name) => readFileSync(join(src, name), 'utf8')
 function change(source, original, replacement) {
@@ -14,7 +14,8 @@ function change(source, original, replacement) {
   if (text === source) throw new Error('未匹配到试住版内容 ' + String(original).slice(0, 90))
   return text
 }
-const guide = `<p>欢迎来试住。这里有 18 间样板房和两位虚构邻居，所有回信都是演示。刷新或离开页面后，试住记录会消失。</p>
+const guide = `<p>欢迎来试住。这里有 18 间样板房和两位虚构邻居，所有回音都是模拟。刷新或离开页面后，试住记录会消失。</p>
+<p><strong>屋顶夜话</strong><br>点「留一盏灯」或「昨夜回音」，接一盏示例灯，换一段电台故事，看看模拟的两点观察。自己留灯或投稿也会收到示例感谢。</p>
 <p><strong>先点亮房间</strong><br>收到第一封信后，试试给对方回信，再打开「夜猫报告」保存图片。</p>
 <p><strong>试试穿越时间</strong><br>写一封 7 天后的信，回到楼顶选择「过七天」，就可以拆信，也能看见窗台的新礼物。</p>
 <p>试住内容仅在当前页面模拟。请勿输入敏感信息。举报只会在本页隐藏示例内容。正式多人版需另行部署。</p>`
@@ -69,6 +70,29 @@ for (const name of readdirSync(src)) {
     code = change(code, "window.addEventListener('storage'", "window.addEventListener('solo-storage'")
     code += timeMachine
   }
+  if (name === 'porch.js') {
+    code = change(code, '匿名留一句话，七天内只给一位接灯的住户。每晚可留一盏、接一盏。',
+      '单人试住。每晚可以接一盏示例灯，留灯后会收到模拟感谢。')
+    code = change(code, '今晚一问。每位住户可匿名回答一次，文字会随机展示给其他住户。',
+      '单人试住。可以听听示例投稿，自己的回答只保留在这一页。')
+    code = change(code, '服务器明文保存，请勿留下个人信息。', '试住内容仅在本页模拟，刷新重置。')
+    code = change(code, '灯留好了，等一位路过的人。', '已模拟留灯，试试打开昨夜回音。')
+    code = change(code, '已经播出，谢谢你的声音。', '已模拟投稿，试试打开昨夜回音。')
+    code = change(code, '这声谢谢，已经送到。', '已模拟送出感谢。')
+    code = change(code, '已送出感谢', '已模拟感谢')
+    code = change(code, '匿名投稿', '模拟投稿')
+    code = change(code, '按北京时间显示，未读优先。', '以下是模拟回音，未读优先。')
+    code = change(code, '${labels[e.kind]}', '示例 · ${labels[e.kind]}')
+    code = change(code, 'image.alt = report.date', "image.alt = '模拟数据 · ' + report.date")
+    code = change(code, '只统计本公寓亮灯的真实住户。样本少于十份时不展示心情分类。',
+      '这张图使用独立的虚构样本。未统计本页的房间和心情。')
+    // The in-memory edition cannot generate persistent deep links.
+    code = change(code, /\$\{action\('copy-observation'[^\n]+/, '')
+    code = change(code, /  const link = location\.origin[\s\S]*?\n  \$\('#save-observation'\)/,
+      "  $('#save-observation')")
+    code = change(code, "const filename = 'night-'", "const filename = 'demo-night-'")
+  }
+  if (name === 'portrait.js') code = change(code, '我的深夜人格', '单人试住 · 示例')
   if (['app.js', 'night.js'].includes(name)) {
     code =
       'const memory = new Map()\n' +
@@ -120,7 +144,7 @@ for (const name of readdirSync(src)) {
         "document.querySelector('#stats')"
       )
     )
-  if (/localStorage|fetch\(['"]\/api|document\.cookie/.test(code))
+  if (/localStorage|sessionStorage|indexedDB|fetch\(['"]\/api|document\.cookie/.test(code))
     throw new Error('试住页面包含持久化或外部 API ' + name)
   writeFileSync(join(dist, name), code)
 }

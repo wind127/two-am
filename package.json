@@ -1,6 +1,6 @@
 {
   "name": "two-am",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "scripts": {
     "start": "node server.js",
     "backup": "node scripts/backup.js",
@@ -10,7 +10,11 @@
     "pilot": "node scripts/pilot.js",
     "solo": "node scripts/solo-build.js && node scripts/solo-check.js",
     "moderate": "node scripts/moderate.js",
-    "test": "node --test test/*.test.js",
+    "ops": "node scripts/ops.js",
+    "metrics:night": "node scripts/night-metrics.js",
+    "metrics:night-demo": "node scripts/night-metrics.js --demo",
+    "load": "node --test test/scale.test.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
     "test:e2e": "playwright test",
     "evaluate": "npm test && npm run test:e2e"
   },

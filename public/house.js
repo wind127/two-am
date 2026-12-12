@@ -37,9 +37,9 @@ export function build(visit) {
     // bottom of an expanding mobile viewport.
     const small = sky.clientWidth <= 700
     const moon = {
-      x: Math.round(sky.width * (small ? 0.919 : sky.width < 530 ? 0.875 : 0.821)),
+      x: Math.round(sky.width * (small ? 0.936 : sky.width < 530 ? 0.875 : 0.821)),
       y: small
-        ? Math.round((122 + Math.min(40, sky.clientWidth * 0.0745) * 1.2) / 2)
+        ? Math.round((101 + Math.min(40, sky.clientWidth * 0.0745) * 1.2) / 2)
         : Math.min(82, Math.max(61, Math.round(sky.height * 0.17))),
       radius: small
         ? Math.min(10, Math.round(0.046 * sky.width))

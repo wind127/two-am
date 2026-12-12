@@ -11,8 +11,8 @@ function button(text, handler, className = 'plain') {
   return el
 }
 
-const origin = { room: '房间', note: '便签', bottle: '来信' }
-export function conduct(kind, id, back, blocked) {
+const origin = { room: '房间', note: '便签', bottle: '来信', lamp: '留灯', radio: '午夜电台' }
+export function conduct(kind, id, back, blocked, expectedId) {
   const btn = button(
     '举报或屏蔽',
     () => {
@@ -32,7 +32,7 @@ export function conduct(kind, id, back, blocked) {
       </form>
       <p class="small">管理员会查看被举报的内容。举报不会自动屏蔽，可在入住指南中解除屏蔽。</p>
       <button class="link" id="cancel">返回</button>`,
-        'conduct'
+        'conduct',
       )
       $('#cancel').onclick = back
       const block = $('#block')
@@ -42,7 +42,7 @@ export function conduct(kind, id, back, blocked) {
         run(submit, async () => {
           block.disabled = true
           try {
-            await api('report', { kind, id, reason: $('#reason').value })
+            await api('report', { kind, id, expectedId, reason: $('#reason').value })
           } finally {
             block.disabled = false
           }
@@ -57,7 +57,7 @@ export function conduct(kind, id, back, blocked) {
         run(block, async () => {
           submit.disabled = true
           try {
-            await api('block', { kind, id })
+            await api('block', { kind, id, expectedId })
           } finally {
             submit.disabled = false
           }
@@ -66,7 +66,7 @@ export function conduct(kind, id, back, blocked) {
           notify('已屏蔽，可在入住指南中解除')
         })
     },
-    'link conduct'
+    'link conduct',
   )
   return btn
 }
@@ -96,8 +96,8 @@ export async function blockList(refresh) {
                 notify('已解除屏蔽')
               }
             }),
-          ''
-        )
+          '',
+        ),
       )
       body.append(row)
     }
@@ -148,7 +148,7 @@ export function mailbox(state, enroll, refresh, clearBadge) {
       <p>瓶子会漂向一扇亮着的窗。收信人可以回一封信，或送你一颗星星。你们都看不到对方的名字和房号。</p>
       <p class="small">先点亮自己的房间，这样回信才找得到你。</p>
       <div class="actions">${action('enroll', 'house', '入住后写信', 'gold')}</div>`,
-      'sea-intro'
+      'sea-intro',
     )
     drawHarbour($('#harbour'))
     $('#enroll').onclick = enroll
@@ -173,7 +173,7 @@ export function mailbox(state, enroll, refresh, clearBadge) {
         .map(([key, name]) => `<button data-section="${key}">${name}</button>`)
         .join('')}</div>
       <div id="mailbody"><p class="small">正在收信…</p></div>`,
-      'mail'
+      'mail',
     )
     const container = $('#mailbody')
     const valid = () => dialog.open && container.isConnected && token === rev
@@ -186,11 +186,7 @@ export function mailbox(state, enroll, refresh, clearBadge) {
       if (!valid()) return
       active =
         section ||
-        (box.received.some((b) => b.unread)
-          ? 'received'
-          : box.sent.some((b) => b.unread)
-            ? 'sent'
-            : 'write')
+        (box.received.some((b) => b.unread) ? 'received' : box.sent.some((b) => b.unread) ? 'sent' : 'write')
       for (const tab of document.querySelectorAll('[data-section]')) {
         const key = tab.dataset.section
         tab.setAttribute('aria-pressed', key === active)
@@ -252,8 +248,8 @@ export function mailbox(state, enroll, refresh, clearBadge) {
                 open('sent', result.delivered ? '送到了一扇亮着的窗' : '已放进海里，等下一位邻居捞起')
             },
             drafts,
-            'write'
-          )
+            'write',
+          ),
         )
         const copy = document.createElement('p')
         copy.className = 'small explanation'
@@ -274,7 +270,7 @@ export function mailbox(state, enroll, refresh, clearBadge) {
               if (id) open('received', '捞到一封来信')
               else notify('海面很安静，晚一点再来吧')
             }),
-          'pickup'
+          'pickup',
         )
         container.append(pick)
       }
@@ -321,14 +317,14 @@ export function mailbox(state, enroll, refresh, clearBadge) {
                     if (valid()) open('received', '回信已寄出')
                   },
                   drafts,
-                  letter.id
+                  letter.id,
                 )
                 e.currentTarget.remove()
                 el.append(reply)
                 reply.querySelector('textarea').focus()
               },
-              'reply'
-            )
+              'reply',
+            ),
           )
         if (letter.starred) {
           const star = document.createElement('span')
@@ -349,11 +345,10 @@ export function mailbox(state, enroll, refresh, clearBadge) {
                   btn.replaceWith(star)
                   notify('星星已经送到了')
                 }),
-              'star'
-            )
+              'star',
+            ),
           )
-        if (incoming || letter.reply)
-          tools.append(conduct('bottle', letter.id, () => open(active), refresh))
+        if (incoming || letter.reply) tools.append(conduct('bottle', letter.id, () => open(active), refresh))
         container.append(el)
       }
       const ids = letters.filter((b) => b.unread).map((b) => b.id)

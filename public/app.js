@@ -11,6 +11,8 @@ import { rewards } from './rewards.js'
 setIcons(document)
 const render = build(visit)
 const tabId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+const landing = new URLSearchParams(location.search)
+const source = ['room', 'report'].find((name) => landing.get('from') === name)
 let state,
   version = 0,
   lastPulse = 0,
@@ -56,9 +58,9 @@ dialog.onclick = (e) => {
 }
 dialog.onclose = () => {
   if (dialog.open) return
-  if (['diary', 'mail'].includes(dialog.dataset.kind)) body.replaceChildren()
+  if (['diary', 'mail', 'porch'].includes(dialog.dataset.kind)) body.replaceChildren()
   notify('')
-  if (new URLSearchParams(location.search).has('room')) history.replaceState(null, '', location.pathname)
+  if (location.search) history.replaceState(null, '', location.pathname)
 }
 
 function pulse(online, keepalive = false) {
@@ -75,6 +77,34 @@ function openSea() {
   if (!ready()) return
   mailbox(state, () => startEditor(undefined, undefined, true), refresh, changeBadge)
 }
+async function openPorch(section = 'lamp', date) {
+  if (!ready()) return
+  show('屋顶夜话', '<p class="small" id="opening">正在打开…</p>', 'porch')
+  const pending = $('#opening')
+  try {
+    const { openWindow } = await import('./porch.js')
+    if (!pending.isConnected || !dialog.open) return
+    openWindow(
+      section,
+      {
+        get: () => state,
+        shared,
+        refresh,
+        visit,
+        openSea,
+        openDiary,
+        enroll: (after) => startEditor(undefined, undefined, after),
+      },
+      date,
+    )
+  } catch {
+    if (!pending.isConnected || !dialog.open) return
+    pending.textContent = '暂时打不开屋顶夜话。'
+    pending.insertAdjacentHTML('afterend', action('retry-porch', 'window', '再试一次'))
+    $('#retry-porch').onclick = () => openPorch(section, date)
+  }
+}
+$('#porch').onclick = () => openPorch(state?.echoes ? 'echo' : 'lamp')
 // Keep the diary bundle off the critical path. A slow import must never
 // reopen a dialog the visitor has since closed or replaced.
 async function openDiary(section) {
@@ -82,7 +112,7 @@ async function openDiary(section) {
   show(
     { moods: '深夜情绪地图', portrait: '我的夜猫报告', future: '寄给未来的我' }[section],
     '<p class="small" id="opening">正在打开…</p>',
-    'diary'
+    'diary',
   )
   const pending = $('#opening')
   try {
@@ -94,6 +124,7 @@ async function openDiary(section) {
         enroll: () => startEditor(undefined, undefined, section),
         shared,
         refresh,
+        openPorch,
         weather: () => weatherFor(state),
       })
   } catch {
@@ -122,6 +153,9 @@ function display() {
   $('#home').classList.toggle('unread', state.inbox > readThrough || state.due > 0)
   $('#due').textContent = state.due ? String(state.due) : ''
   $('#due').hidden = !state.due
+  $('#porch-label').textContent = state.echoes ? '昨夜回音' : '留一盏灯'
+  $('#echo-count').hidden = !state.echoes
+  $('#echo-count').textContent = state.echoes ? String(Math.min(99, state.echoes)) : ''
   $('#future').setAttribute('aria-label', state.due ? '未来信，' + state.due + ' 封可拆' : '未来信')
   changeBadge(state.bottles)
   updateSky(state)
@@ -134,8 +168,10 @@ function display() {
 async function refresh() {
   const order = ++version
   try {
-    const next = await api('state')
+    const scene = state?.sceneKey
+    const next = await api('state', null, scene ? { headers: { 'X-Scene-Key': scene } } : {})
     if (order !== version) return
+    if (!next.rooms && scene && scene === next.sceneKey) next.rooms = state.rooms
     const previous = mine()
     const oldInbox = state?.inbox
     const oldMail = state?.bottles
@@ -143,7 +179,7 @@ async function refresh() {
     state = next
     if (
       invalidate &&
-      ['room', 'mail', 'conduct', 'blocks', 'growth', 'album', 'diary'].includes(dialog.dataset.kind)
+      ['room', 'mail', 'conduct', 'blocks', 'growth', 'album', 'diary', 'porch'].includes(dialog.dataset.kind)
     ) {
       if (dialog.open) dialog.close()
       body.replaceChildren()
@@ -152,7 +188,7 @@ async function refresh() {
     // Record an anonymous visit without delaying the first visible rooms.
     if (needsVisit && !document.hidden) {
       needsVisit = false
-      const entered = api('event', { event: 'visit' }).catch(() => {
+      const entered = api('event', { event: 'visit', source }).catch(() => {
         needsVisit = true
       })
       if (mine()) {
@@ -179,8 +215,9 @@ async function refresh() {
     }
     if (first) {
       first = false
-      const param = new URLSearchParams(location.search).get('room')
-      if (param) {
+      const param = landing.get('room')
+      if (source === 'report') openPorch('report', landing.get('date'))
+      else if (param) {
         if (find(Number(param))) visit(Number(param))
         else notify('这扇窗还不存在')
       }
@@ -238,7 +275,13 @@ function startEditor(room, selection, writeAfter = false) {
       const form = $('#roomForm')
       saving = true
       try {
-        const { id } = await api('room', { ...profile, tabId, expectedId: room?.id ?? null, before: room })
+        const { id } = await api('room', {
+          ...profile,
+          tabId,
+          source,
+          expectedId: room?.id ?? null,
+          before: room,
+        })
         if (!room) {
           asleep = false
           try {
@@ -250,7 +293,8 @@ function startEditor(room, selection, writeAfter = false) {
           throw new Error('已提交，请刷新页面检查房间与 Cookie 设置')
         if (!dialog.open || !form.isConnected) return
         $('#room-' + id)?.scrollIntoView({ block: 'center' })
-        if (typeof writeAfter === 'string') openDiary(writeAfter)
+        if (typeof writeAfter === 'function') writeAfter()
+        else if (typeof writeAfter === 'string') openDiary(writeAfter)
         else if (writeAfter) openSea()
         else {
           visit(id)
@@ -261,7 +305,7 @@ function startEditor(room, selection, writeAfter = false) {
       }
     },
     state.growth?.days || 0,
-    selection
+    selection,
   )
 }
 $('#home').onclick = () => {
@@ -297,11 +341,13 @@ $('#radio').onclick = () => {
   show(
     '夜间电台',
     `<p class="small">选一首曲子陪你逛楼。关掉这个面板，音乐会继续播放。</p>
-    <div id="player">${songs.map((s, i) => `<button value="${i}" aria-pressed="${i === current}">${icon(i ? 'note' : 'close')}${i ? s : '停止播放'}</button>`).join('')}</div>`,
-    'radio'
+    <div id="player">${songs.map((s, i) => `<button value="${i}" aria-pressed="${i === current}">${icon(i ? 'note' : 'close')}${i ? s : '停止播放'}</button>`).join('')}</div>
+    <div class="actions">${action('tune-in', 'sound', '午夜电台 · 今晚的话题')}</div>`,
+    'radio',
   )
   for (const button of document.querySelectorAll('#player button'))
     button.onclick = () => listen(Number(button.value))
+  $('#tune-in').onclick = () => openPorch('radio')
 }
 $('#about').onclick = () => {
   show(
@@ -311,11 +357,12 @@ $('#about').onclick = () => {
     <p><strong>谁在楼里？</strong><br>楼下六层是虚构的示例房，不计入在线人数。每位住户可以布置一间房，访客也能敲窗、贴便签。</p>
     <p><strong>关于合影</strong><br>每天北京时间凌晨两点留影。公开房间、昵称及心情会存档，便签和私信不进相册。</p>
     <p><strong>深夜漂流瓶</strong><br>入住后可匿名投信、回信、送星星。收到不舒服的内容，可举报或屏蔽。管理员可查看被举报的内容。</p>
+    <p><strong>留一盏灯</strong><br>在楼顶留灯、收听午夜电台或看回音。每天早上六点换题。漂流瓶、留灯和电台文字在服务器明文保存，不要填写隐私。两点观察只保留亮灯数与足量的公开心情汇总。</p>
     <p><strong>屋顶夜话</strong><br>情绪地图由你主动公开，亮灯时别人可以从地图找到房间，北京时间午夜或服务重启时清空。夜猫报告只看自己的七日记录。未来信到期后用原浏览器拆封。</p>
     <p class="small">房间和便签公开可见，请别填写联系方式。身份由本浏览器 Cookie 保管，清除后无法恢复。房主或作者能移除便签。</p>
-    <p class="small">公寓按天统计访问、入住、互动和分享意向，统计表不保存文本或 IP。浏览器启用 GPC 或 DNT 时跳过统计，窗台收藏仍可成长。</p>
+    <p class="small">公寓统计到访、入住、回应、互动和分享来源与时间，不收录文本或 IP。浏览器启用 GPC 或 DNT 时跳过统计，窗台收藏仍可成长。</p>
     <div class="actions">${action('blocks', 'window', '屏蔽名单')}${action('explore', 'dice', '去串门', 'gold')}</div>`,
-    'help'
+    'help',
   )
   $('#explore').onclick = wander
   $('#blocks').onclick = () => blockList(refresh)
@@ -331,8 +378,7 @@ function updateRoom(room) {
   const mine = id === state.me
   $('#title').textContent = number(id) + ' 室 · ' + name
   $('#status').textContent =
-    (room.demo ? '示例房间 · ' : mine ? '我的房间 · ' : '') +
-    (lit ? '正在' + activities[activity] : '已熄灯')
+    (room.demo ? '示例房间 · ' : mine ? '我的房间 · ' : '') + (lit ? '正在' + activities[activity] : '已熄灯')
   $('#message').textContent = message || '窗边没有留话。'
   $('#knocks').textContent = '收到 ' + knocks + ' 次敲窗'
   drawRoom($('#scene').getContext('2d'), { ...room, weather: weatherFor(state) }, 0)
@@ -367,7 +413,7 @@ function visit(id) {
     <div id="note-heading" class="field"><h3>窗边便签</h3></div>
     <form id="write"><input name="text" aria-label="公开便签" placeholder="留一张公开便签…" maxlength="80" required autocomplete="off"><button type="submit">贴上</button></form>
     <ul id="notes" tabindex="0" aria-label="房间便签"><li class="small">正在看窗边…</li></ul>`,
-    'room'
+    'room',
   )
   updateRoom(room)
   if (own) {
@@ -378,7 +424,7 @@ function visit(id) {
         { ...find(id), weather: weatherFor(state) },
         state.growth?.days || 0,
         (decor) => startEditor(find(id), decor),
-        () => visit(id)
+        () => visit(id),
       )
     $('#edit').onclick = () => startEditor(find(id))
     $('#light').onclick = (e) =>
@@ -407,7 +453,7 @@ function visit(id) {
   }
   $('#listen').onclick = () => listen(current === find(id).music ? 0 : find(id).music)
   $('#share').onclick = async () => {
-    const url = location.origin + location.pathname + '?room=' + id
+    const url = location.origin + location.pathname + '?room=' + id + (room.demo ? '' : '&from=room')
     try {
       await navigator.clipboard.writeText(url)
       shared()
@@ -527,12 +573,12 @@ async function album(id = null) {
       id
         ? ''
         : `<div class="date"><button id="live" aria-pressed="true">此刻</button><input type="date" aria-label="历史合影日期" id="date"></div>
-    <p class="small" id="hint"></p>`
+    <div class="field"><p class="small" id="hint"></p><button class="link" id="to-observation">两点观察</button></div>`
     }
     <div class="poster" tabindex="0" role="region" aria-label="照片预览">正在冲洗照片…</div>
     <div class="actions" id="pages"></div>
     <div class="actions">${id ? action('back', 'window', '回到房间') : ''}${action('download', 'save', '保存图片', 'gold')}</div>`,
-    'album'
+    'album',
   )
   const holder = $('.poster'),
     download = $('#download')
@@ -581,6 +627,7 @@ async function album(id = null) {
   }
   if (id) $('#back').onclick = () => visit(id)
   else {
+    $('#to-observation').onclick = () => openPorch('report', $('#date').value)
     const picker = $('#date')
     picker.max = state.snapshot || new Date(Date.now() + 28800000).toISOString().slice(0, 10)
     picker.disabled = !state.snapshot

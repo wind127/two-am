@@ -9,7 +9,7 @@ WORKDIR /app
 # A fresh named volume inherits this private, writable subdirectory.
 RUN install -d -m 0700 -o node -g node /var/lib/two-am/db
 COPY package.json server.js ./
-COPY scripts/backup.js scripts/metrics.js scripts/moderate.js ./scripts/
+COPY scripts/backup.js scripts/metrics.js scripts/moderate.js scripts/night-metrics.js ./scripts/
 COPY lib/ ./lib/
 COPY public/ ./public/
 COPY docs/OFL.txt ./docs/OFL.txt

@@ -18,6 +18,8 @@
 
 ## 管理员的本地审核流程
 
+4.0 支持在[值班室](OPS.md)查看和处理举报，留灯与电台投稿也纳入同一队列。灯和电台的接收者可以在阅读时举报或屏蔽。审核展示当前被举报的这一段文字。脚本方式仍可用。
+
 审核只在持有数据库访问权限的本机终端运行，不开设公网管理路由。在仓库根目录、站点使用的 DATA_DIR 环境下执行。容器内可将命令前缀换成 `docker compose exec night node scripts/moderate.js`。审核前请核对数据目录和备份，避免在错误的站点执行写入。
 
 1. 运行 `node scripts/moderate.js list` 列出最近 50 条待审举报，按举报 ID 从大到小排列。使用 `list pending 42` 查看 ID 小于 42 的下一页，使用 `list all` 查看所有状态。
@@ -52,7 +54,7 @@
 | GET /api/blocks | 无 | blocks 数组，每条仅返回屏蔽记录 id 和来源时间 label |
 | POST /api/unblock | 屏蔽记录 id | ok |
 
-举报和屏蔽的 kind 可为 room、note 或 bottle。只能操作可见对象，不能操作自己或示例住户。寄件人可举报收到的回信。GET /api/state 的 bottles 为当前身份未读数，restricted 表示该住户是否已被停止互动。每封信带 id、text、createdAt、reply、starred、unread，寄件列表另有 delivered。
+举报和屏蔽的 kind 可为 room、note、bottle、lamp 或 radio。后两者要求已接收对应内容的住户传入 expectedId。只能操作可见对象，不能操作自己或示例住户。寄件人可举报收到的回信。GET /api/state 的 bottles 为当前身份未读数，restricted 表示该住户是否已被停止互动。每封信带 id、text、createdAt、reply、starred、unread，寄件列表另有 delivered。
 
 前端读信时可在查询中传 `expectedId`，投瓶、捞取、回信、送星和已读请求可在 JSON 中传 `expectedId`，均为打开信箱时自己的房号。服务端用 Cookie 验证，身份变化时返回 409。
 

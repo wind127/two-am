@@ -31,3 +31,4 @@ jobs:
           docker compose exec -T night node scripts/backup.js
           docker compose exec -T night node scripts/moderate.js list
           docker compose exec -T night node scripts/metrics.js --json
+          docker compose exec -T night node scripts/night-metrics.js --json
