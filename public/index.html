@@ -10,9 +10,10 @@
     />
     <title>凌晨两点，还有谁没睡？ · 夜猫公寓</title>
     <link rel="icon" href="cat.svg" />
-    <link rel="preload" href="fusion.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="night-type.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="night.css" />
+    <link rel="stylesheet" href="diary.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -37,6 +38,11 @@
       <div class="intro">
         <h1>凌晨两点，还有谁没睡？</h1>
         <div id="stats"><span>正在寻找亮着的窗…</span></div>
+        <div class="rooftop" role="group" aria-label="屋顶夜话">
+          <button id="moods"><span data-icon="town"></span>情绪地图</button>
+          <button id="portrait"><span data-icon="star"></span>夜猫报告</button>
+          <button id="future"><span data-icon="mail"></span>未来信<span hidden id="due"></span></button>
+        </div>
       </div>
       <p id="retry" hidden>暂时连不上公寓。<button class="link">重新连接</button></p>
       <div class="building">

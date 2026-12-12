@@ -24,6 +24,7 @@ node server.js
 ## 身份与公开范围
 
 - 首次同源 API 请求设置名为 twoam 的随机 256 位 Cookie，带 HttpOnly、SameSite=Strict、Path=/，有效期一年。数据库记录其 SHA-256 摘要。请在首次读到状态且浏览器保存 Cookie 后再并发写入。
+- 每次成功封存未来信时，沿用原 Cookie 值，请求浏览器从此时起保留 400 天。浏览器可能提前清除数据。情绪地图、七日画像和未来信的权限与接口详见[夜记](DIARY.md)。
 - 一个浏览器身份只能持有一间房。清除 Cookie、换设备、无痕窗口结束或密钥过期会失去对原房间的编辑权。当前没有账号、跨设备同步或找回通道。昵称可重复。
 - 房间昵称、心情、布置、亮灯状态、敲窗计数和留言公开可读。每日场景会存档当时的公开房间资料，不含留言、请求地址或身份摘要。请勿提交敏感信息。编辑房间不追溯更改历史全景。
 - 数据库持久保留房间、未移除的留言和全景。每个页面的在线状态及限流计数仅存于进程内存。服务重启后真实房间会在收到心跳时重新亮灯。公开运营前需要自行安排内容审核、举报与数据清理流程。
@@ -35,7 +36,7 @@ node server.js
 | 请求 | 参数 | 返回 |
 | --- | --- | --- |
 | GET /healthz | 无 | ok，仅检查进程响应，不发 Cookie |
-| GET /api/state | 无 | rooms、me、online、snapshot、inbox、bottles、restricted、growth、weather、nextWeather、changesAt |
+| GET /api/state | 无 | rooms、me、online、snapshot、inbox、bottles、due（已到期未拆的本人未来信数）、restricted、growth、weather、nextWeather、changesAt |
 | POST /api/event | event 仅接受 visit 或 share | 前台访问返回 growth，分享返回 ok |
 | POST /api/room | 下方列出的全部房间资料，可附 tabId | id |
 | POST /api/presence | tabId 字符串、online 布尔值 | ok |

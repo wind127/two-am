@@ -55,6 +55,8 @@ dialog.onclick = (e) => {
     dialog.close()
 }
 dialog.onclose = () => {
+  if (dialog.open) return
+  if (['diary', 'mail'].includes(dialog.dataset.kind)) body.replaceChildren()
   notify('')
   if (new URLSearchParams(location.search).has('room')) history.replaceState(null, '', location.pathname)
 }
@@ -73,6 +75,36 @@ function openSea() {
   if (!ready()) return
   mailbox(state, () => startEditor(undefined, undefined, true), refresh, changeBadge)
 }
+// Keep the diary bundle off the critical path. A slow import must never
+// reopen a dialog the visitor has since closed or replaced.
+async function openDiary(section) {
+  if (!ready()) return
+  show(
+    { moods: '深夜情绪地图', portrait: '我的夜猫报告', future: '寄给未来的我' }[section],
+    '<p class="small" id="opening">正在打开…</p>',
+    'diary'
+  )
+  const pending = $('#opening')
+  try {
+    const { openPage } = await import('./diary.js')
+    if (pending.isConnected && dialog.open)
+      openPage(section, {
+        get: () => state,
+        visit,
+        enroll: () => startEditor(undefined, undefined, section),
+        shared,
+        refresh,
+        weather: () => weatherFor(state),
+      })
+  } catch {
+    if (pending.isConnected && dialog.open) {
+      pending.textContent = '网络有点慢，暂时打不开。'
+      pending.insertAdjacentHTML('afterend', action('try-diary', 'window', '再试一次'))
+      $('#try-diary').onclick = () => openDiary(section)
+    }
+  }
+}
+for (const name of ['moods', 'portrait', 'future']) $('#' + name).onclick = () => openDiary(name)
 $('#sea').onclick = openSea
 $('#weather').onclick = () => {
   if (ready()) weatherPanel(state, display)
@@ -87,7 +119,10 @@ function display() {
   $('#stats').innerHTML = `<span class="bulb">${icon('light')}</span><span>${status}</span>
     <i class="dot"></i><span>${count} 间示例房</span>`
   $('#home-label').textContent = own ? '我的房间' : '点亮房间'
-  $('#home').classList.toggle('unread', state.inbox > readThrough)
+  $('#home').classList.toggle('unread', state.inbox > readThrough || state.due > 0)
+  $('#due').textContent = state.due ? String(state.due) : ''
+  $('#due').hidden = !state.due
+  $('#future').setAttribute('aria-label', state.due ? '未来信，' + state.due + ' 封可拆' : '未来信')
   changeBadge(state.bottles)
   updateSky(state)
   render(state, weatherFor(state))
@@ -108,20 +143,22 @@ async function refresh() {
     state = next
     if (
       invalidate &&
-      ['room', 'mail', 'conduct', 'blocks', 'growth', 'album'].includes(dialog.dataset.kind)
+      ['room', 'mail', 'conduct', 'blocks', 'growth', 'album', 'diary'].includes(dialog.dataset.kind)
     ) {
       if (dialog.open) dialog.close()
       body.replaceChildren()
     }
     $('#retry').hidden = true
+    // Record an anonymous visit without delaying the first visible rooms.
     if (needsVisit && !document.hidden) {
       needsVisit = false
-      try {
-        const event = await api('event', { event: 'visit' })
-        if (order !== version) return
-        state.growth = event.growth
-      } catch {
+      const entered = api('event', { event: 'visit' }).catch(() => {
         needsVisit = true
+      })
+      if (mine()) {
+        const event = await entered
+        if (order !== version) return
+        if (event) state.growth = event.growth
       }
     }
     if (mine() && (!previous || Date.now() - lastPulse >= 9000) && !asleep && !document.hidden) {
@@ -130,6 +167,7 @@ async function refresh() {
       if (!mine().lit) return refresh()
     }
     display()
+    if (dialog.open) $('#diary-live')?.dispatchEvent(new Event('sync'))
     if (dialog.open) $('#mailbody')?.dispatchEvent(new CustomEvent('sync', { detail: state.bottles }))
     if (previous && state.bottles > oldMail) {
       notify('一只漂流瓶靠岸了，去看看吧')
@@ -212,7 +250,8 @@ function startEditor(room, selection, writeAfter = false) {
           throw new Error('已提交，请刷新页面检查房间与 Cookie 设置')
         if (!dialog.open || !form.isConnected) return
         $('#room-' + id)?.scrollIntoView({ block: 'center' })
-        if (writeAfter) openSea()
+        if (typeof writeAfter === 'string') openDiary(writeAfter)
+        else if (writeAfter) openSea()
         else {
           visit(id)
           notify(room ? '房间已经布置好' : '欢迎入住 ' + number(id) + ' 室')
@@ -272,6 +311,7 @@ $('#about').onclick = () => {
     <p><strong>谁在楼里？</strong><br>楼下六层是虚构的示例房，不计入在线人数。每位住户可以布置一间房，访客也能敲窗、贴便签。</p>
     <p><strong>关于合影</strong><br>每天北京时间凌晨两点留影。公开房间、昵称及心情会存档，便签和私信不进相册。</p>
     <p><strong>深夜漂流瓶</strong><br>入住后可匿名投信、回信、送星星。收到不舒服的内容，可举报或屏蔽。管理员可查看被举报的内容。</p>
+    <p><strong>屋顶夜话</strong><br>情绪地图由你主动公开，亮灯时别人可以从地图找到房间，北京时间午夜或服务重启时清空。夜猫报告只看自己的七日记录。未来信到期后用原浏览器拆封。</p>
     <p class="small">房间和便签公开可见，请别填写联系方式。身份由本浏览器 Cookie 保管，清除后无法恢复。房主或作者能移除便签。</p>
     <p class="small">公寓按天统计访问、入住、互动和分享意向，统计表不保存文本或 IP。浏览器启用 GPC 或 DNT 时跳过统计，窗台收藏仍可成长。</p>
     <div class="actions">${action('blocks', 'window', '屏蔽名单')}${action('explore', 'dice', '去串门', 'gold')}</div>`,
@@ -303,6 +343,7 @@ function updateRoom(room) {
       ? `第 ${days} 天 · 再来 ${next.day - days} 天得${next.name}`
       : '全部解锁'
     $('#restricted').hidden = !state.restricted
+    $('#my-future').textContent = state.due ? '可拆信 · ' + state.due : '未来信'
   }
   if (mine) $('#light').innerHTML = icon('light') + (asleep ? '开灯' : '关灯')
   $('#listen').hidden = !music
@@ -322,6 +363,7 @@ function visit(id) {
     <div class="actions">${own ? action('edit', 'house', '布置房间', 'gold') + action('light', 'light', '关灯') : action('knock', 'window', '敲敲窗', 'gold') + action('next', 'dice', '下一间')}
       ${action('listen', 'note', '播放')}</div>
     <div class="actions">${action('share', 'link', '复制房间链接') + action('card', 'photo', '房间明信片')}</div>
+    ${own ? '<div class="actions personal">' + action('my-portrait', 'star', '夜猫报告') + action('my-future', 'mail', '未来信') + '</div>' : ''}
     <div id="note-heading" class="field"><h3>窗边便签</h3></div>
     <form id="write"><input name="text" aria-label="公开便签" placeholder="留一张公开便签…" maxlength="80" required autocomplete="off"><button type="submit">贴上</button></form>
     <ul id="notes" tabindex="0" aria-label="房间便签"><li class="small">正在看窗边…</li></ul>`,
@@ -329,6 +371,8 @@ function visit(id) {
   )
   updateRoom(room)
   if (own) {
+    $('#my-portrait').onclick = () => openDiary('portrait')
+    $('#my-future').onclick = () => openDiary('future')
     $('#growth').onclick = () =>
       collection(
         { ...find(id), weather: weatherFor(state) },

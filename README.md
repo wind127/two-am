@@ -1,10 +1,26 @@
 # 凌晨两点，还有谁没睡？
 
-**夜猫公寓 2.0** 是一栋可以住进去的像素小楼。点亮一扇窗，写下今晚还醒着的理由。把一封匿名短笺放进海里，明天回来看看，有没有人给你送了一颗星。
+**夜猫公寓 3.0** 是一栋可以住进去的像素小楼。点亮一扇窗，找到同样舍不得今天的人。把一封匿名短笺放进海里，明天回来看看，有没有人给你送了一颗星。
 
-[漂流瓶短片](docs/bottle.mp4) · [敲窗短片](docs/night.mp4) · [房间明信片](docs/postcard.png) · [部署说明](docs/DEPLOY.md) · [评测结果](docs/EVALUATION-v2.md) · [合成数据看板](docs/metrics-demo.html)
+[3.0 竖屏短片](docs/diary.mp4) · [夜猫卡样例](docs/night-card.png) · [部署说明](docs/DEPLOY.md) · [实测报告](docs/EVALUATION-v3.md) · [合成数据看板](docs/metrics-demo.html)
 
 ![夜猫公寓的星空、屋顶和房间](docs/apartment.png)
+
+## 今晚还醒着的理由
+
+**情绪地图**　六栋楼分别代表想念、赶工、晚睡、放空、期待和休息。选一栋楼看看还有谁亮着灯，也能走进邻居的房间。预览不会公开自己的选择。主动公开后，关灯即隐藏，随时可以撤下。
+
+**夜猫报告**　最近七天里，有几晚你回来过，给几个人回过信？保存一张 960 × 1280 的像素卡。卡片展示房间布置和五项计数，不写昵称、房号和正文。部分设备也能直接打开系统分享菜单。
+
+**未来信**　给 7 天、30 天或 365 天后的自己写信。回到同一个浏览器，信到了，屋顶就会亮出提醒。请保留房间 Cookie，失去后无法补发钥匙。正式多人版的未来信加密存储，漂流瓶仍为明文。
+
+<p align="center">
+  <img src="docs/moods.png" alt="六栋情绪地图建筑与实时人数" width="245">
+  <img src="docs/report.png" alt="星光收藏家夜猫报告" width="245">
+  <img src="docs/future.png" alt="到期的七天信" width="245">
+</p>
+
+预览图里的住户、信件和日期均为演示。详见[夜记与隐私说明](docs/DIARY.md)。
 
 ## 先住一晚
 
@@ -52,11 +68,11 @@ node server.js
 
 ## 观察试住效果
 
-从[第一批夜猫试住计划](docs/PILOT.md)开始。先请一小组人走一遍投信和回访，再分批观察 100 位新住户。文档附有可配短片使用的邀请草稿。
+从[第一批夜猫试住计划](docs/PILOT.md)开始。先请一小组人走一遍投信和回访，再分批观察 100 位新住户，最终观察 1,000 位访客和 300 位新住户。文档附有可配短片使用的邀请草稿。
 
 运行 `npm run metrics` 查看本地浏览器去重汇总。`node scripts/metrics.js --html data/pilot-01.html` 生成只保存在本机的新报告。运行 `npm run metrics:demo` 可用 420 位虚构访客检查计算方法。
 
-[统计说明](docs/METRICS.md)列出访问转入住、次日和第七日留存、主动互动及分享意向的计算口径。完整观察日结束前会显示等待人数，样本不足时不标达标。`METRICS=0` 可关闭统计。统计表不保存 IP 和信件正文。
+[统计说明](docs/METRICS.md)列出七项指标和辅助转化率。回信率以寄出后满 168 小时的瓶子为分母，含未捞起的信。`npm run metrics:pilot` 可演练全部目标恰好达标的边界。`METRICS=0` 可关闭统计。统计表不保存 IP 和信件正文。
 
 ## 运行评测
 
@@ -64,12 +80,16 @@ node server.js
 npm ci
 npx playwright install chromium firefox webkit
 npm run evaluate
+npm run pilot
+npm run solo
 ~~~
 
-`npm test` 覆盖服务端、负载、像素绘制、统计与恢复。`npm run test:e2e` 运行浏览器交互。浏览器测试使用独立的内存数据库。[2.0 计划与验收](docs/PLAN-v2.md)和[实测结果](docs/EVALUATION-v2.md)记录了修复过程与验证边界。另有手动触发的 Evaluate 工作流和[初版基线](docs/EVALUATION.md)。
+`npm test` 覆盖服务端、负载、绘图、统计与恢复。`npm run test:e2e` 运行三种浏览器引擎。`npm run pilot` 用 OpenSSL 验证[隔离 HTTPS 环境](docs/PILOT-HTTPS.md)中的反代、重启和备份还原。`npm run solo` 构建并验证[单人试住版](docs/DIARY.md#单人试住)。浏览器测试不使用正式住户数据。
+
+[3.0 计划与验收](docs/PLAN-v3.md) · [本次评测](docs/EVALUATION-v3.md) · [2.0 基线](docs/EVALUATION-v2.md) · [初版基线](docs/EVALUATION.md)
 
 ## 制作素材
 
-`node scripts/preview.js` 在独立示例楼里将时间固定至两点，重绘 README 的预览图和明信片。`node scripts/teaser.js --bottle` 生成漂流瓶短片，去掉参数可生成初版敲窗短片。两支竖屏短片各 16 秒，配乐为原创曲目《末班电车》，需要支持 libx264 与 AAC 的 FFmpeg，可通过 FFMPEG 环境变量指定路径。素材均使用虚构住户。
+`node scripts/preview.js` 使用独立演示楼与可调时钟重绘预览图、明信片和夜猫卡。随后运行 `node scripts/teaser.js --diary` 可生成 3.0 夜记短片。`--bottle` 生成[漂流瓶短片](docs/bottle.mp4)，去掉参数可生成[初版敲窗短片](docs/night.mp4)。三支竖屏短片各 16 秒，配乐为原创曲目《末班电车》，需要支持 libx264 与 AAC 的 FFmpeg，可通过 FFMPEG 环境变量指定路径。素材均使用虚构住户。
 
-房间、住户和天际线使用 Canvas 逐像素绘制。随附字体为 [Fusion Pixel 12px Proportional SC](https://github.com/TakWolf/fusion-pixel-font)，取自 @fontsource/fusion-pixel-12px-proportional-sc 5.3.1，按 [SIL Open Font License 1.1](docs/OFL.txt) 分发。
+房间、住户和天际线使用 Canvas 逐像素绘制。随附字体为 [Fusion Pixel 12px Proportional SC](https://github.com/TakWolf/fusion-pixel-font)，取自 @fontsource/fusion-pixel-12px-proportional-sc 5.3.1。首屏使用重新命名的 Night Tenants 字体子集，两者均按 [SIL Open Font License 1.1](docs/OFL.txt) 分发。更新固定界面文字后，可用配有 fontTools 的 Python 执行 `python -B -X utf8 scripts/type.py` 重建子集，访客输入中缺少的字形由系统字体补齐。

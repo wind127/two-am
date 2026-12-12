@@ -1,11 +1,14 @@
 {
   "name": "two-am",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "scripts": {
     "start": "node server.js",
     "backup": "node scripts/backup.js",
     "metrics": "node scripts/metrics.js",
     "metrics:demo": "node scripts/metrics.js --demo",
+    "metrics:pilot": "node scripts/metrics.js --demo-pilot",
+    "pilot": "node scripts/pilot.js",
+    "solo": "node scripts/solo-build.js && node scripts/solo-check.js",
     "moderate": "node scripts/moderate.js",
     "test": "node --test test/*.test.js",
     "test:e2e": "playwright test",

@@ -6,6 +6,10 @@
 
 ## 直接启动
 
+3.0 升级前用 `node scripts/backup.js` 创建并校验旧库快照，停掉旧实例后在原 DATA_DIR 启动。新表自动创建。不要让两个进程共用一个公寓。情绪地图只存在当前进程中，重启后需重新选择。升级演练可先使用 `npm run pilot`，见[本机 HTTPS 流程](PILOT-HTTPS.md)。
+
+手机单人试住版通过静态站点独立运行，邻居和时间由浏览器模拟。真实试住需要下述常驻进程、域名、受控的 HTTPS 反代和持久卷。不能把单人站的统计当作运营数据。
+
 使用 Node 22.17 或更新的 22.x 版本。在项目根目录执行以下命令，运行时无需安装 npm 包。
 
 ~~~sh
@@ -83,7 +87,7 @@ TRUST_PROXY=1
 
 在 GitHub 仓库的 Actions 页面选择 Evaluate，再选择 Run workflow。工作流只接受手动触发，使用 Ubuntu 24.04、Node 22.x 和只读仓库内容权限。两项 GitHub 官方操作已固定到 [checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) 和 [setup-node v7.2.0](https://github.com/actions/setup-node/releases/tag/v7.2.0) 对应的提交。工作流只做评测，不发布镜像、不部署站点。
 
-工作流最后在运行器本机启动容器，验证健康端点、备份、审核与统计命令。要在 Ubuntu 本地复现应用评测，请运行以下命令。浏览器系统依赖安装可能需要管理员权限。
+工作流还会进行 HTTPS 演练、单人试住验证，并在运行器本机启动容器，验证健康端点、备份、审核与统计命令。要在 Ubuntu 本地复现应用评测，请运行以下命令。浏览器系统依赖安装可能需要管理员权限。
 
 ~~~sh
 npm ci

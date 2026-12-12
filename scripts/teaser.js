@@ -1,6 +1,7 @@
 // Short portrait reel for the repository. Only fictional apartments appear.
 // Requires an FFmpeg executable with libx264 and AAC. Run from project root.
-import { createCanvas, GlobalFonts } from '@napi-rs/canvas'
+import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
+import { drawDistrict, drawEnvelope } from '../public/diary-art.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -92,6 +93,10 @@ function detail(tile, offset = 0) {
   ctx.restore()
 }
 const bottle = process.argv.includes('--bottle')
+const diary = process.argv.includes('--diary')
+const district = createCanvas(264, 116),
+  envelope = createCanvas(264, 88)
+const keepsake = diary ? await loadImage('docs/night-card.png') : null
 const harbour = createCanvas(240, 94)
 const rewardRoom = createCanvas(160, 104)
 function message(y, label, line) {
@@ -135,6 +140,48 @@ function letterStory(i, t, tick) {
     building(372 + Math.round((t - 12.5) * 5), tick, t > 12.9)
   }
 }
+function nightDiary(i, t, tick) {
+  drawWeather(ctx, w, h, t < 3 ? 'rain' : 'meteor', i)
+  if (t < 3) {
+    text('凌晨两点，', 192, 51)
+    text('你在想谁？', 263, 60, gold, '#924e68')
+    building(355 - Math.round(16 * t), tick)
+  } else if (t < 7.5) {
+    text('有人也在想念。', 215, 45)
+    text('深夜情绪地图', 282, 25, mint)
+    const levels = [12, 5, 8, 4, 9, 2].map((target, n) =>
+      Math.min(target, Math.max(0, Math.floor((t - 3) * 4) - n))
+    )
+    drawDistrict(district, levels, 0)
+    box(0, 354, 540, 244, ink)
+    ctx.drawImage(district, 6, 360, 528, 232)
+    box(0, 598, w, 108, '#141333ed')
+    for (const [n, label] of ['想念', '赶工', '晚睡', '放空', '期待', '休息'].entries()) {
+      ctx.save()
+      ctx.translate(50 + n * 88 - 270, 0)
+      text(label, 632, 23, n ? milk : '#ffabbd')
+      text(String(levels[n]), 677, 29, n ? milk : '#ffabbd')
+      ctx.restore()
+    }
+  } else if (t < 12) {
+    const open = t >= 10
+    text(open ? '七天后，拆开它。' : '写给未来的我', 214, 44)
+    text(open ? '收到一封过去的信' : '约好七天后再见', 276, 24, gold)
+    drawEnvelope(envelope, open)
+    box(0, 355, 540, 188, ink)
+    ctx.drawImage(envelope, 6, 361, 528, 176)
+    message(
+      608,
+      open ? '来 信  ·  02:00' : '寄 出  ·  02:00',
+      open ? '你有好好照顾自己吗？' : '收件人  ·  七天后的我'
+    )
+  } else {
+    const y = Math.round(156 + 36 * Math.max(0, 1 - 2 * (t - 12)))
+    box(44, y - 6, 452, 600, ink)
+    ctx.drawImage(keepsake, 50, y, 440, 588)
+    text('你是哪一种夜猫？', 810, 37, gold)
+  }
+}
 function render(i) {
   const t = i / fps,
     tick = Math.floor(i / 3) % 12
@@ -142,7 +189,8 @@ function render(i) {
   text('夜 猫 公 寓', 89, 23, '#c5c6ff')
   star(170, 89)
   star(370, 89)
-  if (bottle) letterStory(i, t, tick)
+  if (diary) nightDiary(i, t, tick)
+  else if (bottle) letterStory(i, t, tick)
   else if (t < 4) {
     text('凌晨两点，', 196, 52)
     text('还有谁没睡？', 271, 60, milk, '#a15e71')
@@ -238,7 +286,7 @@ if (cover) {
       String(duration),
       '-movflags',
       '+faststart',
-      bottle ? 'docs/bottle.mp4' : 'docs/night.mp4',
+      diary ? 'docs/diary.mp4' : bottle ? 'docs/bottle.mp4' : 'docs/night.mp4',
     ],
     { stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true }
   )

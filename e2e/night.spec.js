@@ -373,3 +373,156 @@ test('窄屏 · 天气、漂流瓶和窗台收藏无横向溢出及 WCAG 严重�
     await expect(p.locator('dialog')).not.toBeVisible()
   }
 })
+
+test('情绪地图 · 预览不发布，按亮灯和选择实时更新，访客可串门', async ({ start: p, house, browser }) => {
+  await join(p)
+  await p.locator('#close').click()
+  await p.locator('#moods').click()
+  await p.locator('[data-mood=hope]').click()
+  await expect(p.locator('#my-choice')).toBeHidden()
+  const visitor = await browser.newPage({ reducedMotion: 'reduce' })
+  try {
+    await visitor.goto(house.url)
+    await expect(visitor.locator('#room-19')).toBeVisible()
+    await visitor.locator('#moods').click()
+    await visitor.locator('[data-mood=hope]').click()
+    await expect(visitor.locator('#meet')).toBeHidden()
+    await p.locator('#choose-mood').click()
+    await expect(p.locator('#my-choice')).toContainText('期待明天')
+    await expect(visitor.locator('[data-mood=hope] b')).toHaveText('1')
+    await visitor.locator('#meet').click()
+    await expect(visitor.locator('#title')).toContainText('夜行列车')
+    await p.locator('#cancel-mood').click()
+    await expect(p.locator('[data-mood=hope] b')).toHaveText('0')
+    await visitor.locator('#close').click()
+    await visitor.locator('#moods').click()
+    await expect(visitor.locator('[data-mood=hope] b')).toHaveText('0')
+  } finally {
+    await visitor.close()
+  }
+})
+
+test('夜猫报告 · 游客入住后回到卡片，PNG 可解码，取消分享不虚报', async ({ start: p }) => {
+  const shares = []
+  p.on('request', (req) => {
+    if (req.url().endsWith('/api/event') && req.postDataJSON()?.event === 'share') shares.push(req.url())
+  })
+  await p.evaluate(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true })
+    Object.defineProperty(navigator, 'share', {
+      value: async () => {
+        throw new DOMException('Cancel', 'AbortError')
+      },
+    })
+  })
+  await p.locator('#portrait').click()
+  await p.locator('#diary-enroll').click()
+  await p.getByLabel('昵称').fill('屏幕外的人')
+  await p.getByLabel('心情').fill('一段私人文字')
+  await p.locator('#roomForm .gold').click()
+  await expect(p.locator('#print canvas')).toHaveAttribute('aria-label', /到访 1 天，投瓶 0 封/)
+  await expect(p.locator('#content')).not.toContainText('屏幕外的人')
+  await p.locator('#share-report').click()
+  await expect(p.locator('#share-report')).toBeEnabled()
+  expect(shares).toHaveLength(0)
+  const download = p.waitForEvent('download')
+  await p.locator('#save-report').click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('two-am-2026-12-10.png')
+  const png = await readFile(await file.path())
+  const img = await loadImage(png)
+  expect([img.width, img.height]).toEqual([960, 1280])
+  await expect.poll(() => shares.length).toBe(1)
+})
+
+test('未来信 · 超时重寄不重复，抵达前不返回原文，到期提示和拆信', async ({ start: p, house }) => {
+  await join(p)
+  await p.locator('#my-future').click()
+  await p.locator('#write-future').click()
+  const body = '把今天留下来。\n<明天>会更好吗？'
+  await p.locator('#future-form textarea').fill(body)
+  await p.locator('[data-days="30"]').click()
+  await p.route(
+    '**/api/future',
+    async (route) => {
+      const r = await route.fetch()
+      expect(r.status()).toBe(200)
+      await route.abort()
+    },
+    { times: 1 }
+  )
+  await p.locator('#seal').click()
+  await expect(p.locator('dialog .feedback')).toContainText('连不上')
+  await expect(p.locator('textarea')).toHaveValue(body)
+  await p.locator('#seal').click()
+  await expect(p.locator('.future-item')).toHaveCount(1)
+  await expect(p.locator('.future-item')).toContainText('30 天后')
+  await expect(p.locator('.future-item')).toContainText('封存中')
+  await expect(p.locator('#content')).not.toContainText('把今天留下来')
+  house.advance(30 * 86400000)
+  await expect(p.locator('.future-item button')).toHaveText('拆信')
+  await p.locator('.future-item button').click()
+  await expect(p.locator('#paper')).toHaveText(body)
+  await expect(p.locator('#due')).toBeHidden()
+  await p.locator('#close').click()
+  await expect(p.locator('#paper')).toHaveCount(0)
+  await p.reload()
+  await expect(p.locator('#home-label')).toHaveText('我的房间')
+  await p.locator('#future').click()
+  await expect(p.locator('.future-item button')).toHaveText('重读')
+})
+
+test('窄屏夜记 · 320 像素键盘访问、无横向溢出或 WCAG 严重问题', async ({ start: p }) => {
+  await p.setViewportSize({ width: 320, height: 640 })
+  await join(p)
+  await p.locator('#close').click()
+  for (const [trigger, ready] of [
+    ['#moods', '#district'],
+    ['#portrait', '#save-report'],
+    ['#future', '#write-future'],
+    ['#write-future', '#seal'],
+  ]) {
+    await p.locator(trigger).focus()
+    await p.keyboard.press('Enter')
+    await expect(p.locator(ready)).toBeVisible()
+    expect(await p.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1), trigger).toBe(
+      true
+    )
+    const { violations } = await new AxeBuilder({ page: p })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(
+      violations
+        .filter((v) => ['critical', 'serious'].includes(v.impact))
+        .map((v) => [v.id, v.nodes.map((n) => n.target)]),
+      trigger
+    ).toEqual([])
+    if (trigger !== '#future') await p.keyboard.press('Escape')
+  }
+})
+
+test('慢网 · 访问统计挂起不挡访客看楼，个人接口失败可恢复', async ({ page: p, house }) => {
+  let release
+  const wait = new Promise((resolve) => {
+    release = resolve
+  })
+  await p.route(
+    '**/api/event',
+    async (route) => {
+      await wait
+      await route.continue()
+    },
+    { times: 1 }
+  )
+  try {
+    await p.goto(house.url)
+    await expect(p.locator('#room-18')).toBeVisible({ timeout: 5000 })
+  } finally {
+    release()
+  }
+  await join(p)
+  await p.route('**/api/portrait*', (route) => route.abort(), { times: 1 })
+  await p.locator('#my-portrait').click()
+  await p.getByRole('button', { name: '重新加载' }).click()
+  await expect(p.locator('#print canvas')).toBeVisible()
+})

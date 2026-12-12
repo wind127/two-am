@@ -65,6 +65,68 @@ try {
   await page.locator('[data-sky="meteor"]').click()
   await page.screenshot({ path: 'docs/forecast.png' })
   await page.locator('#close').click()
+  // Seed only this transient server, after the unbiased lobby screenshots.
+  const moods = ['miss', 'work', 'linger', 'quiet', 'hope', 'rest']
+  for (let n = 0; n < 16; n++) {
+    const room = {
+      name: '楼上邻居' + n,
+      message: '',
+      theme: n % 5,
+      layout: 1,
+      activity: n % 4,
+      pet: 1,
+      avatar: 0,
+      music: 0,
+      decor: 1,
+    }
+    const created = await fetch(url + '/api/room', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(room),
+    })
+    const { id } = await created.json()
+    const headers = {
+      'Content-Type': 'application/json',
+      Cookie: created.headers.get('set-cookie').split(';')[0],
+    }
+    const post = async (path, data) => {
+      const r = await fetch(url + '/api/' + path, { method: 'POST', headers, body: JSON.stringify(data) })
+      if (!r.ok) throw new Error('demo ' + path + ' ' + r.status)
+      return r.json()
+    }
+    await post('moods', { expectedId: id, mood: moods[n % 6] })
+    if (n === 0) {
+      const bottle = await post('bottles/pick', {})
+      await post('bottles/star', { id: bottle.id })
+      await post('bottles/reply', { id: bottle.id, text: '那我把愿望也分给你。' })
+    }
+  }
+  await page.reload()
+  await page.locator('.mine').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  await page.locator('#moods').click()
+  await page.locator('[data-mood=hope]').click()
+  await page.screenshot({ path: 'docs/moods.png' })
+  await page.locator('#close').click()
+  await page.locator('#portrait').click()
+  await page.locator('#save-report:enabled').waitFor()
+  await page.screenshot({ path: 'docs/report.png' })
+  const card = page.waitForEvent('download')
+  await page.locator('#save-report').click()
+  await (await card).saveAs('docs/night-card.png')
+  await page.locator('#close').click()
+  await page.locator('#future').click()
+  await page.locator('#write-future').click()
+  await page.locator('#future-form textarea').fill('记得把那颗流星的愿望写下来。')
+  await page.locator('#seal').click()
+  await page.locator('.future-item').waitFor()
+  now += 7 * 86400000
+  await page.reload()
+  await page.locator('#due').waitFor()
+  await page.locator('#future').click()
+  await page.locator('.future-item button').waitFor()
+  await page.screenshot({ path: 'docs/future.png' })
+  await page.locator('#close').click()
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.waitForFunction(() => document.querySelector('#sky').width === 720)
   await page.screenshot({ path: '.tmp/test-view.png' })

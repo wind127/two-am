@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import { mkdirSync, realpathSync } from 'node:fs'
 import { readFile, realpath, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -68,7 +69,7 @@ function serveMusic(req, res, song) {
   res.end(req.method === 'HEAD' ? null : wav.subarray(start, end + 1))
 }
 
-async function file(res, root, rawPath, head) {
+async function file(req, res, root, rawPath, head, assets) {
   const path = rawPath === '/' ? '/index.html' : rawPath
   const type = MIME.get(extname(path))
   const missing = new RequestError(404, '页面不存在')
@@ -80,13 +81,43 @@ async function file(res, root, rawPath, head) {
     if (!actual.startsWith(root + sep)) throw missing
     const info = await stat(actual)
     if (!info.isFile()) throw missing
-    const data = head ? null : await readFile(actual)
+    let item = assets.get(actual)
+    if (!item || item.mtime !== info.mtimeMs || item.size !== info.size) {
+      const source = await readFile(actual)
+      item = {
+        source,
+        mtime: info.mtimeMs,
+        size: info.size,
+        hash: createHash('sha256').update(source).digest('base64url'),
+      }
+      if (/^text\//.test(type) && source.length > 512) item.gzip = gzipSync(source, { level: 6 })
+      assets.set(actual, item)
+    }
+    const acceptsGzip = (req.headers['accept-encoding'] || '').split(',').some((part) => {
+      const [coding, q] = part.trim().split(/\s*;\s*/)
+      return coding === 'gzip' && (!q || Number(q.slice(2)) > 0)
+    })
+    const zipped = acceptsGzip && !!item.gzip
+    const data = zipped ? item.gzip : item.source
+    const tag = '"' + item.hash + (zipped ? '-gz' : '') + '"'
+    res.setHeader('Vary', 'Accept-Encoding')
+    res.setHeader('ETag', tag)
+    res.setHeader('Cache-Control', 'public, no-cache')
+    if (
+      (req.headers['if-none-match'] || '')
+        .split(',')
+        .some((s) => s.trim().replace(/^W\//, '') === tag || s.trim() === '*')
+    ) {
+      res.writeHead(304)
+      res.end()
+      return
+    }
+    if (zipped) res.setHeader('Content-Encoding', 'gzip')
     res.writeHead(200, {
       'Content-Type': type,
-      'Content-Length': data?.length ?? info.size,
-      'Cache-Control': 'no-cache',
+      'Content-Length': data.length,
     })
-    res.end(data)
+    res.end(head ? null : data)
   } catch (error) {
     if (['ENOENT', 'ENOTDIR', 'EACCES'].includes(error.code)) throw missing
     throw error
@@ -104,8 +135,7 @@ function checkSource(req, origin) {
 
 function session(req, res, origin) {
   let token = req.headers.cookie?.match(/(?:^|;\s*)twoam=([A-Za-z\d_-]{43})(?:;|$)/)?.[1]
-  if (!token) {
-    token = randomBytes(32).toString('base64url')
+  function issue(seconds) {
     const tls =
       req.socket.encrypted || origin?.startsWith('https:') || req.headers.origin?.startsWith('https:')
     // Strict cookies may be omitted on an external navigation to an API URL.
@@ -113,11 +143,24 @@ function session(req, res, origin) {
     if (['same-origin', 'none', undefined].includes(req.headers['sec-fetch-site'])) {
       res.setHeader(
         'Set-Cookie',
-        'twoam=' + token + '; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict' + (tls ? '; Secure' : '')
+        'twoam=' +
+          token +
+          '; Path=/; Max-Age=' +
+          seconds +
+          '; HttpOnly; SameSite=Strict' +
+          (tls ? '; Secure' : '')
       )
     }
   }
-  return createHash('sha256').update(token).digest('hex')
+  if (!token) {
+    token = randomBytes(32).toString('base64url')
+    issue(365 * 86400)
+  }
+  return {
+    user: createHash('sha256').update(token).digest('hex'),
+    diaryKey: () => createHash('sha256').update('two-am/future/v3/').update(token).digest(),
+    renew: () => issue(400 * 86400),
+  }
 }
 
 async function parseBody(req) {
@@ -164,6 +207,7 @@ export function createHouseServer({
     origin = url.origin
   }
   const root = realpathSync(assets)
+  const staticFiles = new Map()
   const house = openHouse(database, seeds)
   const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_000 }, async (req, res) => {
     headers(res)
@@ -178,21 +222,36 @@ export function createHouseServer({
         if (!['GET', 'HEAD'].includes(method)) throw new RequestError(405, '不支持这种请求')
         const song = path.match(/^\/radio\/([123])\.wav$/)
         if (song) return serveMusic(req, res, Number(song[1]))
-        await file(res, root, path, method === 'HEAD')
+        await file(req, res, root, path, method === 'HEAD', staticFiles)
         return
       }
       if (!['GET', 'POST', 'DELETE'].includes(method)) throw new RequestError(405, '不支持这种请求')
       if (method !== 'GET') checkSource(req, origin)
       const query = new URLSearchParams(req.url.slice(path.length))
       const body = method === 'POST' ? await parseBody(req) : null
-      const user = session(req, res, origin)
+      const { user, diaryKey, renew } = session(req, res, origin)
       if (path === '/api/room' && body && 'expectedId' in body && res.hasHeader('Set-Cookie')) {
         throw new RequestError(409, '请允许本站使用 Cookie，刷新后再入住')
       }
       // Opt in only behind one trusted reverse proxy that overwrites X-Real-IP.
       const ip = (trustProxy && req.headers['x-real-ip']) || req.socket.remoteAddress
       const measure = metricsEnabled && req.headers['sec-gpc'] !== '1' && req.headers.dnt !== '1'
-      const data = house.handle({ method, path, body, query, user, ip, time: now(), measure })
+      const key =
+        method === 'POST' && (path === '/api/future' || path === '/api/future/open')
+          ? diaryKey()
+          : undefined
+      const data = house.handle({
+        method,
+        path,
+        body,
+        query,
+        user,
+        ip,
+        time: now(),
+        measure,
+        diaryKey: key,
+      })
+      if (method === 'POST' && path === '/api/future') renew()
       json(res, 200, data)
     } catch (error) {
       req.resume()
