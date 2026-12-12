@@ -91,10 +91,10 @@ export function build(visit) {
     return el
   }
   let lastIds
-  return ({ rooms, me }) => {
+  return ({ rooms, me }, weather) => {
     const ordered = rooms.slice().sort((a, b) => Math.ceil(b.id / 3) - Math.ceil(a.id / 3) || a.id - b.id)
     const ids = ordered.map((r) => r.id).join(',')
-    const elements = ordered.map((r) => update(r, me))
+    const elements = ordered.map((r) => update({ ...r, weather }, me))
     if (lastIds !== ids) {
       const kept = new Set(elements)
       for (const [id, element] of windows)
@@ -103,19 +103,27 @@ export function build(visit) {
           visible.delete(element)
           windows.delete(id)
         }
-      // Leave the unfinished floor's windows shuttered. The next floor
-      // must always start in column one, directly under its number.
-      const partial = ordered.length % 3
-      if (partial)
-        for (let i = partial; i < 3; i++) {
+      // Account for blocks as well as vacancies. Never shift another person's
+      // room into a different floor when the room on their left is hidden.
+      const layout = []
+      const floors = new Set(ordered.map((r) => Math.ceil(r.id / 3)))
+      for (const floor of floors) {
+        for (let i = 1; i <= 3; i++) {
+          const el = windows.get((floor - 1) * 3 + i)
+          if (el) {
+            layout.push(el)
+            continue
+          }
           const slot = document.createElement('div')
           slot.className = 'window shutter'
           slot.setAttribute('aria-hidden', 'true')
-          slot.innerHTML = '<div class="blind"></div><span class="strip">等待入住</span>'
-          elements.splice(i, 0, slot)
+          slot.innerHTML = '<div class="blind"></div><span class="strip">窗帘已拉上</span>'
+          if (i === 1) slot.innerHTML += `<span class="floor">${String(floor).padStart(2, '0')}F</span>`
+          layout.push(slot)
         }
+      }
       const focus = document.activeElement
-      block.replaceChildren(...elements)
+      block.replaceChildren(...layout)
       if (block.contains(focus)) focus.focus({ preventScroll: true })
       lastIds = ids
     }

@@ -1,6 +1,7 @@
 import { drawRoof } from './roof.js'
 import { drawRoom } from './room-art.js'
 import { drawSky } from './sky.js'
+import { drawWeather, weatherNames } from './weather.js'
 
 // The high-resolution canvas is always an integer multiple of the sprite grid.
 const width = 672
@@ -74,7 +75,7 @@ function facade(ctx, height) {
 function plate(ctx, room, x, y) {
   rect(ctx, x - 2, y, 164, 21, '#242344')
   if (!room) {
-    label(ctx, '等你入住', x + 80, y + 11, 12, '#beb6ec', 'center')
+    label(ctx, '窗帘已拉上', x + 80, y + 11, 12, '#beb6ec', 'center')
     return
   }
   const no = address(room.id)
@@ -153,7 +154,10 @@ function letter(ctx, room) {
 }
 
 /** Render a live view or a stored scene. Only public room fields appear in exports. */
-export async function postcard({ rooms, online, capturedAt = Date.now(), date }, focusId = null, page = 0) {
+export async function postcard({ rooms, online, capturedAt = Date.now(), date, weather }, focusId = null, page = 0) {
+  // Legacy snapshots have no weather field. Do not infer one from today's sky.
+  const knownWeather = Object.hasOwn(weatherNames, weather)
+  if (knownWeather) rooms = rooms.map(room => ({ ...room, weather }))
   const focus = focusId == null ? null : rooms.find(r => r.id === Number(focusId))
   if (focusId != null && !focus) throw new Error('找不到这间房')
   if (!rooms.length) throw new Error('还没有可合影的房间')
@@ -178,9 +182,11 @@ export async function postcard({ rooms, online, capturedAt = Date.now(), date },
   ctx.translate(0, -offset)
   drawSky(ctx, width, height + offset)
   ctx.restore()
+  if (knownWeather) drawWeather(ctx, width, height, weather, 0)
   masthead(ctx, '夜猫公寓 · ' + (focus ? '明信片' : date ? '两点留影' : '全楼合影'))
   const time = new Date(capturedAt + 8 * 60 * 60 * 1000).toISOString()
-  const stamp = (date || time.slice(0, 10)).replaceAll('-', '.') + '  ' + time.slice(11, 16) + '  北京时间'
+  const skyLabel = knownWeather ? '  ·  ' + weatherNames[weather] : ''
+  const stamp = (date || time.slice(0, 10)).replaceAll('-', '.') + '  ' + time.slice(11, 16) + '  北京时间' + skyLabel
   label(ctx, stamp, width / 2, 116, 14, '#d3d0ff', 'center')
   ctx.save()
   ctx.translate(left, 135)

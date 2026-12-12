@@ -1,5 +1,8 @@
 // Compact 16 × 16 glyphs, with inherited ink.
 const paths = {
+  bottle: 'M5 0h6v3h-1v2h2v2h2v7h-1v1H3v-1H2V7h2V5h2V3H5zm2 3v3H6v1H5v1H4v3h2v-1h3v1h3V8h-1V7h-1V6H9V3z',
+  star: 'M7 0h2v2h1v3h5v2h-2v2h-2v2h1v3h-2v-1H9v-1H7v1H6v1H4v-3h1V9H3V7H1V5h5V2h1z',
+  cloud: 'M5 2h5v1h2v3h2v1h2v5h-1v1H1v-1H0V7h2V6h1V3h2zm0 2v4H2v3h12V9h-2V8h-2V5H9V4z',
   sound: 'M1 6h2v5H1zm4-4h2v12H5zm4 2h2v9H9zm4 2h2v4h-2z',
   note: 'M5 3h4V2h6v10h-1v1h-4v-1H9V9h1V8h3V5H9v1H7v7H6v1H2v-1H1v-3h1V9h3z',
   help: 'M4 2h8v2h2v4h-2v1h-2v2H7V8h2V7h2V5H6v2H3V4h1zM7 12h3v3H7z',

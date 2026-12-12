@@ -57,7 +57,7 @@ test('两位陌生人 · 房间链接、敲窗、便签、熄灯、重亮', asyn
     await expect(neighbor.locator('#notes')).toContainText('夜游客')
     await expect(owner.locator('#knocks')).toContainText('1 次')
     await expect(owner.locator('#notes')).toContainText('今晚路过 <小城> & 明天见')
-    await owner.locator('#notes button').click()
+    await owner.locator('#notes').getByRole('button', { name: '移除', exact: true }).click()
     await owner.getByText('确认移除').click()
     await expect(neighbor.locator('#notes')).toContainText('空着')
     await owner.locator('#light').click()
@@ -244,5 +244,132 @@ test('首页、编辑、详情和相册的 WCAG 严重问题为零', async ({ st
       trigger || 'home'
     ).toEqual([])
     if (trigger) await p.locator('#close').click()
+  }
+})
+
+test('漂流瓶 · 无人时投瓶，捞起回信、自动收星、举报屏蔽和解除', async ({
+  start: sender,
+  browser,
+  house,
+}) => {
+  const receiver = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+  try {
+    await join(sender)
+    await sender.locator('#close').click()
+    await sender.locator('#sea').click()
+    const message = '从末班车上看见一颗星星。'
+    await sender.locator('.letter-form textarea').fill(message)
+    await sender.locator('.letter-form button').click()
+    await expect(sender.locator('.letter')).toContainText('漂流中')
+    await receiver.goto(house.url)
+    await expect(receiver.locator('#rooms button')).toHaveCount(19)
+    await join(receiver, '云上来客')
+    await receiver.locator('#close').click()
+    await receiver.locator('#sea').click()
+    await receiver.locator('[data-section=received]').click()
+    await receiver.locator('.pickup').click()
+    await expect(receiver.locator('.letter .words')).toHaveText(message)
+    await expect(receiver.locator('#mailbody')).not.toContainText('夜行列车')
+    await receiver.locator('.star').click()
+    await expect(receiver.locator('.letter')).toContainText('已送星')
+    await receiver.locator('.reply').click()
+    await receiver.locator('.letter-form textarea').fill('我也看见了，晚安。')
+    await receiver.locator('.letter-form button').click()
+    await expect(receiver.locator('.answer')).toContainText('我也看见了')
+    await expect(sender.locator('.answer')).toContainText('我也看见了')
+    await expect(sender.locator('.letter')).toContainText('收到星星')
+    await expect(sender.locator('#mailbody')).not.toContainText('云上来客')
+    await receiver.locator('.conduct').click()
+    await receiver.locator('#report-form [type=submit]').click()
+    await expect(receiver.locator('#report-form')).toContainText('等待管理员查看')
+    await receiver.locator('#block').click()
+    await expect(receiver.locator('#room-19')).toHaveCount(0)
+    await expect(sender.locator('.letter')).toHaveCount(0)
+    await receiver.locator('#about').click()
+    await receiver.locator('#blocks').click()
+    await receiver.getByRole('button', { name: '解除屏蔽' }).click()
+    await expect(receiver.locator('#room-19')).toHaveCount(1)
+    await expect(sender.locator('.answer')).toContainText('晚安')
+  } finally {
+    await receiver.close()
+  }
+})
+
+test('信箱 · 断网重收、草稿与表情计数、身份消失后清除旧内容', async ({ start: p }) => {
+  await join(p)
+  await p.locator('#close').click()
+  await p.route('**/api/bottles*', (route) => route.abort(), { times: 1 })
+  await p.locator('#sea').click()
+  await p.getByRole('button', { name: '重新收信' }).click()
+  const content = '🌃'.repeat(120)
+  await p.locator('textarea').fill(content)
+  await expect(p.locator('.remaining')).toHaveText('120 / 120')
+  await p.locator('[data-section=sent]').click()
+  await p.locator('[data-section=write]').click()
+  await expect(p.locator('textarea')).toHaveValue(content)
+  await p.route('**/api/bottles', (route) => route.abort(), { times: 1 })
+  await p.locator('.letter-form button').click()
+  await expect(p.locator('dialog .feedback')).toContainText('连不上')
+  await expect(p.locator('textarea')).toHaveValue(content)
+  await p.locator('.letter-form button').click()
+  await expect(p.locator('.words')).toHaveText(content)
+  await p.context().clearCookies()
+  await expect(p.locator('#home-label')).toHaveText('点亮房间')
+  await expect(p.locator('dialog')).not.toBeVisible()
+  await expect(p.locator('#content')).toBeEmpty()
+})
+
+test('跨日回访 · 私人天气、重复刷新不加天数、跳日领取和摆放月兔灯', async ({ start: p, house }) => {
+  await p.locator('#weather').click()
+  await p.locator('[data-sky=snow]').click()
+  await expect(p.locator('[data-sky=snow]')).toHaveAttribute('aria-pressed', 'true')
+  const weather = await p.locator('#weather-name').textContent()
+  await p.locator('#close').click()
+  await join(p)
+  await expect(p.locator('#growth-status')).toContainText('第 1 天')
+  await p.reload()
+  await expect(p.locator('#home-label')).toHaveText('我的房间')
+  await expect(p.locator('#weather-name')).toHaveText(weather)
+  await p.locator('#home').click()
+  await p.locator('#growth').click()
+  await expect(p.locator('.reward button')).toHaveCount(0)
+  house.advance(2 * 86400000)
+  await p.reload()
+  await expect(p.locator('#home-label')).toHaveText('我的房间')
+  await p.locator('#home').click()
+  await expect(p.locator('#growth-status')).toContainText('第 2 天')
+  await p.locator('#growth').click()
+  await expect(p.locator('.reward button')).toHaveCount(1)
+  await p.getByRole('button', { name: '摆放月兔灯' }).click()
+  await expect(p.locator('select[name=decor]')).toHaveValue('4')
+  await p.locator('#roomForm .gold').click()
+  await p.locator('#growth').click()
+  await expect(p.locator('.reward').first()).toContainText('已摆放')
+})
+
+test('窄屏 · 天气、漂流瓶和窗台收藏无横向溢出及 WCAG 严重问题', async ({ start: p }) => {
+  await p.setViewportSize({ width: 320, height: 640 })
+  await join(p)
+  for (const [button, ready] of [
+    ['#growth', '#collection'],
+    ['#weather', '#forecast'],
+    ['#sea', 'textarea'],
+  ]) {
+    await p.locator(button).click()
+    await expect(p.locator(ready)).toBeVisible()
+    expect(await p.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1), ready).toBe(
+      true
+    )
+    const { violations } = await new AxeBuilder({ page: p })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(
+      violations
+        .filter((v) => ['critical', 'serious'].includes(v.impact))
+        .map((v) => [v.id, v.nodes.map((n) => n.target)]),
+      ready
+    ).toEqual([])
+    await p.keyboard.press('Escape')
+    await expect(p.locator('dialog')).not.toBeVisible()
   }
 })

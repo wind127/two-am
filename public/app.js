@@ -4,6 +4,9 @@ import { icon, setIcons } from './icons.js'
 import { edit } from './editor.js'
 import { current, play, songs } from './music.js'
 import { $, show, api, dialog, body, notify, run, action } from './common.js'
+import { mailbox, conduct, blockList } from './letters.js'
+import { collection, updateSky, weatherFor, weatherPanel } from './night.js'
+import { rewards } from './rewards.js'
 
 setIcons(document)
 const render = build(visit)
@@ -17,6 +20,7 @@ let state,
   saving = false
 let readThrough = 0
 let asleep = false
+let needsVisit = true
 try {
   asleep = localStorage.getItem('twoam-sleep') === '1'
   readThrough = Number(localStorage.getItem('twoam-inbox')) || 0
@@ -59,6 +63,23 @@ function pulse(online, keepalive = false) {
   lastPulse = Date.now()
   return api('presence', { tabId, online }, { keepalive })
 }
+function changeBadge(count) {
+  state.bottles = count
+  $('#unread').hidden = !count
+  $('#unread').textContent = count > 99 ? '99+' : String(count)
+  $('#sea').setAttribute('aria-label', count ? '漂流瓶，' + count + '封未读' : '漂流瓶')
+}
+function openSea() {
+  if (!ready()) return
+  mailbox(state, () => startEditor(undefined, undefined, true), refresh, changeBadge)
+}
+$('#sea').onclick = openSea
+$('#weather').onclick = () => {
+  if (ready()) weatherPanel(state, display)
+}
+function shared() {
+  if (mine()) api('event', { event: 'share' }, { keepalive: true }).catch(() => {})
+}
 function display() {
   const own = mine()
   const count = state.rooms.filter((r) => r.demo).length
@@ -67,8 +88,13 @@ function display() {
     <i class="dot"></i><span>${count} 间示例房</span>`
   $('#home-label').textContent = own ? '我的房间' : '点亮房间'
   $('#home').classList.toggle('unread', state.inbox > readThrough)
-  render(state)
-  if (visiting() && find(target)) updateRoom(find(target))
+  changeBadge(state.bottles)
+  updateSky(state)
+  render(state, weatherFor(state))
+  if (visiting()) {
+    if (find(target)) updateRoom(find(target))
+    else dialog.close()
+  }
 }
 async function refresh() {
   const order = ++version
@@ -77,16 +103,37 @@ async function refresh() {
     if (order !== version) return
     const previous = mine()
     const oldInbox = state?.inbox
+    const oldMail = state?.bottles
+    const invalidate = state && (state.me !== next.me || (!state.restricted && next.restricted))
     state = next
-    if (visiting() && previous?.id !== mine()?.id) dialog.close()
+    if (
+      invalidate &&
+      ['room', 'mail', 'conduct', 'blocks', 'growth', 'album'].includes(dialog.dataset.kind)
+    ) {
+      if (dialog.open) dialog.close()
+      body.replaceChildren()
+    }
     $('#retry').hidden = true
+    if (needsVisit && !document.hidden) {
+      needsVisit = false
+      try {
+        const event = await api('event', { event: 'visit' })
+        if (order !== version) return
+        state.growth = event.growth
+      } catch {
+        needsVisit = true
+      }
+    }
     if (mine() && (!previous || Date.now() - lastPulse >= 9000) && !asleep && !document.hidden) {
       await pulse(true)
       if (order !== version) return
       if (!mine().lit) return refresh()
     }
     display()
-    if (previous && mine()?.knocks > previous.knocks) {
+    if (dialog.open) $('#mailbody')?.dispatchEvent(new CustomEvent('sync', { detail: state.bottles }))
+    if (previous && state.bottles > oldMail) {
+      notify('一只漂流瓶靠岸了，去看看吧')
+    } else if (previous && mine()?.knocks > previous.knocks) {
       notify('咚咚，有人敲了你的窗！')
       if (visiting() && target === state.me) bump()
     } else if (previous && state.inbox > oldInbox && state.inbox > readThrough) {
@@ -130,6 +177,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (mine()) pulse(false, true).catch(() => {})
   } else {
+    needsVisit = true
     lastPulse = 0
     poll()
   }
@@ -145,29 +193,37 @@ window.addEventListener('storage', (e) => {
 $('#retry button').onclick = refresh
 refresh()
 
-function startEditor(room) {
-  edit(room, async (profile) => {
-    const form = $('#roomForm')
-    saving = true
-    try {
-      const { id } = await api('room', { ...profile, tabId, expectedId: room?.id ?? null, before: room })
-      if (!room) {
-        asleep = false
-        try {
-          localStorage.setItem('twoam-sleep', '0')
-        } catch {}
+function startEditor(room, selection, writeAfter = false) {
+  edit(
+    room,
+    async (profile) => {
+      const form = $('#roomForm')
+      saving = true
+      try {
+        const { id } = await api('room', { ...profile, tabId, expectedId: room?.id ?? null, before: room })
+        if (!room) {
+          asleep = false
+          try {
+            localStorage.setItem('twoam-sleep', '0')
+          } catch {}
+        }
+        await refresh()
+        if (state.me !== id || !$('#retry').hidden)
+          throw new Error('已提交，请刷新页面检查房间与 Cookie 设置')
+        if (!dialog.open || !form.isConnected) return
+        $('#room-' + id)?.scrollIntoView({ block: 'center' })
+        if (writeAfter) openSea()
+        else {
+          visit(id)
+          notify(room ? '房间已经布置好' : '欢迎入住 ' + number(id) + ' 室')
+        }
+      } finally {
+        saving = false
       }
-      await refresh()
-      if (state.me !== id || !$('#retry').hidden)
-        throw new Error('已提交，请刷新页面检查房间与 Cookie 设置')
-      if (!dialog.open || !form.isConnected) return
-      $('#room-' + id)?.scrollIntoView({ block: 'center' })
-      visit(id)
-      notify(room ? '房间已经布置好' : '欢迎入住 ' + number(id) + ' 室')
-    } finally {
-      saving = false
-    }
-  })
+    },
+    state.growth?.days || 0,
+    selection
+  )
 }
 $('#home').onclick = () => {
   if (!ready()) return
@@ -214,12 +270,15 @@ $('#about').onclick = () => {
     `<p>这里是夜猫公寓。点一扇窗，看看邻居还没睡的理由。</p>
     <p><strong>怎么点灯？</strong><br>选「点亮房间」，挑个发型，摆好家具，再留下今晚的心情。页面在前台时自动亮灯，离开或断线后约半分钟内熄灯。也可以自己关灯。</p>
     <p><strong>谁在楼里？</strong><br>楼下六层是虚构的示例房，不计入在线人数。每位住户可以布置一间房，访客也能敲窗、贴便签。</p>
-    <p><strong>关于合影</strong><br>每天北京时间凌晨两点留影。公开房间、昵称及心情会存档，便签不进相册。</p>
+    <p><strong>关于合影</strong><br>每天北京时间凌晨两点留影。公开房间、昵称及心情会存档，便签和私信不进相册。</p>
+    <p><strong>深夜漂流瓶</strong><br>入住后可匿名投信、回信、送星星。收到不舒服的内容，可举报或屏蔽。管理员可查看被举报的内容。</p>
     <p class="small">房间和便签公开可见，请别填写联系方式。身份由本浏览器 Cookie 保管，清除后无法恢复。房主或作者能移除便签。</p>
-    <div class="actions">${action('explore', 'dice', '去串门', 'gold')}</div>`,
+    <p class="small">公寓按天统计访问、入住、互动和分享意向，统计表不保存文本或 IP。浏览器启用 GPC 或 DNT 时跳过统计，窗台收藏仍可成长。</p>
+    <div class="actions">${action('blocks', 'window', '屏蔽名单')}${action('explore', 'dice', '去串门', 'gold')}</div>`,
     'help'
   )
   $('#explore').onclick = wander
+  $('#blocks').onclick = () => blockList(refresh)
 }
 function bump() {
   const art = $('#scene')
@@ -236,7 +295,15 @@ function updateRoom(room) {
     (lit ? '正在' + activities[activity] : '已熄灯')
   $('#message').textContent = message || '窗边没有留话。'
   $('#knocks').textContent = '收到 ' + knocks + ' 次敲窗'
-  drawRoom($('#scene').getContext('2d'), room, 0)
+  drawRoom($('#scene').getContext('2d'), { ...room, weather: weatherFor(state) }, 0)
+  if (mine) {
+    const days = state.growth?.days || 0
+    const next = rewards.find((r) => days < r.day)
+    $('#growth-status').textContent = next
+      ? `第 ${days} 天 · 再来 ${next.day - days} 天得${next.name}`
+      : '全部解锁'
+    $('#restricted').hidden = !state.restricted
+  }
   if (mine) $('#light').innerHTML = icon('light') + (asleep ? '开灯' : '关灯')
   $('#listen').hidden = !music
   $('#listen').innerHTML = icon('note') + (current === music ? '停止播放' : songs[music])
@@ -251,16 +318,24 @@ function visit(id) {
     `<canvas id="scene" class="banner" width="160" height="104" aria-label="像素房间"></canvas>
     <div class="field small"><span class="status" id="status"></span><span id="knocks"></span></div>
     <p id="message" class="quote"></p>
+    ${own ? '<p hidden id="restricted" class="small">房间已被管理员隐藏，互动暂停。</p><button id="growth"><span>窗台收藏</span><span id="growth-status"></span></button>' : ''}
     <div class="actions">${own ? action('edit', 'house', '布置房间', 'gold') + action('light', 'light', '关灯') : action('knock', 'window', '敲敲窗', 'gold') + action('next', 'dice', '下一间')}
       ${action('listen', 'note', '播放')}</div>
     <div class="actions">${action('share', 'link', '复制房间链接') + action('card', 'photo', '房间明信片')}</div>
-    <h3>窗边便签</h3>
+    <div id="note-heading" class="field"><h3>窗边便签</h3></div>
     <form id="write"><input name="text" aria-label="公开便签" placeholder="留一张公开便签…" maxlength="80" required autocomplete="off"><button type="submit">贴上</button></form>
     <ul id="notes" tabindex="0" aria-label="房间便签"><li class="small">正在看窗边…</li></ul>`,
     'room'
   )
   updateRoom(room)
   if (own) {
+    $('#growth').onclick = () =>
+      collection(
+        { ...find(id), weather: weatherFor(state) },
+        state.growth?.days || 0,
+        (decor) => startEditor(find(id), decor),
+        () => visit(id)
+      )
     $('#edit').onclick = () => startEditor(find(id))
     $('#light').onclick = (e) =>
       run(e.currentTarget, async () => {
@@ -274,6 +349,7 @@ function visit(id) {
         notify(asleep ? '晚安，已关灯' : '灯亮了')
       })
   } else {
+    if (!room.demo) $('#note-heading').append(conduct('room', id, () => visit(id), refresh))
     $('#knock').onclick = (e) =>
       run(e.currentTarget, async () => {
         const { knocks } = await api('knock', { id })
@@ -290,6 +366,7 @@ function visit(id) {
     const url = location.origin + location.pathname + '?room=' + id
     try {
       await navigator.clipboard.writeText(url)
+      shared()
       notify('房间链接已复制')
     } catch {
       if (!visiting() || target !== id) return
@@ -358,6 +435,7 @@ async function readNotes(id, silent = false, before = null) {
           hour: '2-digit',
           minute: '2-digit',
         })
+      if (!note.own) title.append(conduct('note', note.id, () => visit(id), refresh))
       if (note.canDelete) {
         const button = document.createElement('button')
         button.className = 'plain'
@@ -414,7 +492,7 @@ async function album(id = null) {
   )
   const holder = $('.poster'),
     download = $('#download')
-  const live = { ...state, capturedAt: Date.now() }
+  const live = { ...state, weather: weatherFor(state), capturedAt: Date.now() }
   let source = live,
     serial = 0
   async function draw(page = 0, date = '') {
@@ -432,7 +510,7 @@ async function album(id = null) {
       canvas.setAttribute('aria-label', id ? '房间明信片' : '公寓合影')
       holder.replaceChildren(canvas)
       holder.scrollTop = 0
-      const total = Math.ceil(source.rooms.length / 60)
+      const total = Math.ceil(source.rooms.reduce((max, r) => Math.max(max, r.id), 0) / 60)
       if (!id && total > 1) {
         for (const i of [page - 1, page + 1])
           if (i >= 0 && i < total) {
@@ -450,6 +528,7 @@ async function album(id = null) {
           link.href = URL.createObjectURL(blob)
           link.download = `two-am-${id ? number(id) : date || 'now'}-${page + 1}.png`
           link.click()
+          shared()
           setTimeout(() => URL.revokeObjectURL(link.href), 30000)
         }, 'image/png')
     } catch (e) {

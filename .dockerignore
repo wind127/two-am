@@ -4,6 +4,11 @@
 !lib/
 lib/*
 !lib/*.js
+!scripts/
+scripts/*
+!scripts/backup.js
+!scripts/metrics.js
+!scripts/moderate.js
 !public/
 public/*
 !public/*.html

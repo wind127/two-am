@@ -13,6 +13,9 @@ services:
     environment:
       PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
       TRUST_PROXY: "${TRUST_PROXY:-0}"
+      METRICS: "${METRICS:-1}"
+      BACKUP_DIR: /var/lib/two-am/db/backups
+      BACKUP_INTERVAL_HOURS: "${BACKUP_INTERVAL_HOURS:-24}"
     volumes:
       - night-data:/var/lib/two-am
 

@@ -6,7 +6,8 @@ import { createHouseServer } from '../server.js'
 import { seeds } from '../public/seeds.js'
 
 const time = Date.parse('2026-12-12T02:00:00+08:00')
-const server = createHouseServer({ database: ':memory:', seeds, now: () => time })
+let now = time
+const server = createHouseServer({ database: ':memory:', seeds, now: () => now })
 server.listen(0, '127.0.0.1')
 await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port
@@ -42,6 +43,31 @@ try {
   await page.locator('[name=activity]').selectOption('3')
   await page.locator('[name=avatar]').selectOption('3')
   await page.screenshot({ path: 'docs/decorate.png' })
+  await page.locator('#roomForm .gold').click()
+  await page.locator('#growth').waitFor()
+  await page.locator('#close').click()
+  await page.locator('#sea').click()
+  await page.locator('textarea').fill('晚风把窗帘吹了起来。\n刚才有一颗流星，分给你一半。')
+  await page.screenshot({ path: 'docs/bottle.png' })
+  await page.locator('.letter-form button').click()
+  await page.locator('.letter').waitFor()
+  await page.locator('#close').click()
+  for (let i = 0; i < 2; i++) {
+    now += 86400000
+    await page.reload()
+    await page.locator('.mine').waitFor()
+  }
+  await page.locator('#home').click()
+  await page.locator('#growth').click()
+  await page.screenshot({ path: 'docs/gifts.png' })
+  await page.locator('#close').click()
+  await page.locator('#weather').click()
+  await page.locator('[data-sky="meteor"]').click()
+  await page.screenshot({ path: 'docs/forecast.png' })
+  await page.locator('#close').click()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.waitForFunction(() => document.querySelector('#sky').width === 720)
+  await page.screenshot({ path: '.tmp/test-view.png' })
 } finally {
   await browser?.close()
   server.close()

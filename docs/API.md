@@ -15,6 +15,9 @@ node server.js
 | DATA_DIR | ./data | 需要持久化的私有可写目录，不能置于 public 下 |
 | PUBLIC_ORIGIN | 空 | 反代部署填写对外源，例如 https://night.example.org 。启用 HTTPS 后浏览器的身份 Cookie 加上 Secure |
 | TRUST_PROXY | 关闭 | 仅当服务端口只能由可信反向代理访问，且代理会覆盖 X-Real-IP 时设为 1 |
+| METRICS | 1 | 设为 0 停止新统计事件，保留正常成长 |
+| BACKUP_DIR | 空 | 非空时启动及定时进行在线备份。Compose 默认指向卷内 db/backups |
+| BACKUP_INTERVAL_HOURS | 24 | 自动备份间隔，1 至 168 的整数 |
 
 生产部署要使用单个常驻进程、HTTPS 和受访问控制的持久卷。反向代理请保留 Host，按对外地址设置 PUBLIC_ORIGIN，关闭 API 缓存，可按需开启文本压缩。没有启用可信代理时，来自同一代理的请求共用地址限额。SQLite 文件名为 two-am.sqlite，采用 WAL 模式。备份时使用 SQLite 的备份工具，或正常停服后备份整个数据目录。仅托管静态文件不能运行共享社区。
 
@@ -31,14 +34,20 @@ node server.js
 
 | 请求 | 参数 | 返回 |
 | --- | --- | --- |
-| GET /api/state | 无 | rooms、me、online、snapshot、inbox |
+| GET /healthz | 无 | ok，仅检查进程响应，不发 Cookie |
+| GET /api/state | 无 | rooms、me、online、snapshot、inbox、bottles、restricted、growth、weather、nextWeather、changesAt |
+| POST /api/event | event 仅接受 visit 或 share | 前台访问返回 growth，分享返回 ok |
 | POST /api/room | 下方列出的全部房间资料，可附 tabId | id |
 | POST /api/presence | tabId 字符串、online 布尔值 | ok |
 | POST /api/knock | id 正整数房号 | knocks 累计次数 |
 | GET /api/notes?id=19 | 可追加 before 指定更早的留言，例如 &before=82 | notes 数组 |
 | POST /api/notes | id 正整数房号、text 为 1 至 80 字 | id 留言编号 |
 | DELETE /api/notes/82 | 路径末尾为留言编号 | ok |
-| GET /api/snapshot | 可追加 ?date=2026-12-12，省略时取最近一次 | rooms、online、date、capturedAt |
+| GET /api/snapshot | 可追加 ?date=2026-12-12，省略时取最近一次 | rooms、online、date、capturedAt，新合影另含 weather |
+
+漂流瓶、举报、屏蔽和解除屏蔽的接口见[社区管理](MODERATION.md#接口速查)。`bottles` 是本人的未读信件数。`restricted` 是当前房间是否已被暂停互动。屏蔽和审核限制在读取时应用，也适用于历史合影。
+
+`weather` 与 `nextWeather` 是当前及下一时段的公共天气，可取 clear、rain、snow、storm、meteor。`changesAt` 为下次变化的 Unix 毫秒时间戳。天气由服务器模拟，每三小时更换。
 
 另有三个公开音轨 /radio/1.wav 到 /radio/3.wav。服务器按需合成并缓存音频，支持指定起点的单段字节请求。前端优先使用 Web Audio。
 
@@ -61,7 +70,9 @@ node server.js
 }
 ~~~
 
-name 为 1 至 12 字，message 为 0 至 48 字。长度按去掉首尾空白后的 Unicode 码点计数。连续的换行符和制表符替换为一个空格。数字选项均以 0 为最小值，上例给出了每个选项的最大值。服务端根据 Cookie 决定创建或更新，客户端不能指定房号、覆盖敲窗次数或修改其他人。
+name 为 1 至 12 字，message 为 0 至 48 字。长度按去掉首尾空白后的 Unicode 码点计数。连续的换行符和制表符替换为一个空格。数字选项均以 0 为最小值，上例给出了首次入住时每个选项的最大值。服务端根据 Cookie 决定创建或更新，客户端不能指定房号、覆盖敲窗次数或修改其他人。
+
+`growth` 在未入住时为 null，入住后包含累计到访天数 `days`、末次到访日 `lastDay`。新入住记为第 1 天，旧住户从升级后首次前台访问算起。前台访问触发 visit，服务端按北京时间日期去重。第 2、3、7 天起可分别提交 decor 值 4、5、6，提前使用返回 403。客户端不能指定日期、天数或其他统计事件。详见[统计口径](METRICS.md)。
 
 GET /api/state 中的 rooms 按房号升序返回，每个对象含上例中除 tabId 外的字段，另外含 id、demo、lit、knocks。房间 1 至 18 是预置示例，真实房间从 19 开始。me 为当前房号，尚未入住时为 null。online 为亮灯的真实房间数，示例、同一身份的重复标签页和访客不额外计数。snapshot 为最近的北京时间全景日期 YYYY-MM-DD，无记录时为 null。
 

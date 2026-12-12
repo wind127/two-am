@@ -1,8 +1,12 @@
 {
   "name": "two-am",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scripts": {
     "start": "node server.js",
+    "backup": "node scripts/backup.js",
+    "metrics": "node scripts/metrics.js",
+    "metrics:demo": "node scripts/metrics.js --demo",
+    "moderate": "node scripts/moderate.js",
     "test": "node --test test/*.test.js",
     "test:e2e": "playwright test",
     "evaluate": "npm test && npm run test:e2e"

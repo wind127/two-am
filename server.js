@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { openHouse, RequestError } from './lib/house.js'
 import { renderLoop } from './public/music.js'
+import { privatePath, scheduleBackups } from './scripts/backup.js'
 
 const MIME = new Map(
   Object.entries({
@@ -147,8 +148,21 @@ export function createHouseServer({
   now = Date.now,
   publicOrigin,
   trustProxy = false,
+  metricsEnabled = true,
 }) {
-  const origin = publicOrigin ? new URL(publicOrigin).origin : null
+  let origin = null
+  if (publicOrigin) {
+    const url = new URL(publicOrigin)
+    if (
+      !['https:', 'http:'].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.href !== url.origin + '/'
+    ) {
+      throw new Error('PUBLIC_ORIGIN 应只包含 HTTP 或 HTTPS 协议、主机名和可选端口')
+    }
+    origin = url.origin
+  }
   const root = realpathSync(assets)
   const house = openHouse(database, seeds)
   const server = createServer({ headersTimeout: 10_000, requestTimeout: 20_000 }, async (req, res) => {
@@ -156,6 +170,10 @@ export function createHouseServer({
     try {
       const path = req.url.split('?', 1)[0]
       const method = req.method
+      if (path === '/healthz' && method === 'GET') {
+        json(res, 200, { ok: true })
+        return
+      }
       if (!path.startsWith('/api/')) {
         if (!['GET', 'HEAD'].includes(method)) throw new RequestError(405, '不支持这种请求')
         const song = path.match(/^\/radio\/([123])\.wav$/)
@@ -173,7 +191,8 @@ export function createHouseServer({
       }
       // Opt in only behind one trusted reverse proxy that overwrites X-Real-IP.
       const ip = (trustProxy && req.headers['x-real-ip']) || req.socket.remoteAddress
-      const data = house.handle({ method, path, body, query, user, ip, time: now() })
+      const measure = metricsEnabled && req.headers['sec-gpc'] !== '1' && req.headers.dnt !== '1'
+      const data = house.handle({ method, path, body, query, user, ip, time: now(), measure })
       json(res, 200, data)
     } catch (error) {
       req.resume()
@@ -203,14 +222,18 @@ export function createHouseServer({
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const { seeds } = await import('./public/seeds.js')
   const { HOST = '127.0.0.1', PORT = '3000', DATA_DIR = './data', PUBLIC_ORIGIN, TRUST_PROXY } = process.env
-  const dir = resolve(DATA_DIR)
+  const dir = privatePath(DATA_DIR)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
+  const database = privatePath(join(dir, 'two-am.sqlite'))
   const server = createHouseServer({
-    database: join(dir, 'two-am.sqlite'),
+    database,
     seeds,
     publicOrigin: PUBLIC_ORIGIN,
     trustProxy: TRUST_PROXY === '1',
+    metricsEnabled: process.env.METRICS !== '0',
   })
+  const backups = scheduleBackups({ database })
+  server.on('close', () => backups.stop())
   server.listen(Number(PORT), HOST, () => {
     console.log('Two AM · http://' + HOST + ':' + server.address().port)
   })

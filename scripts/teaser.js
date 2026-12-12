@@ -9,6 +9,8 @@ import { drawRoof } from '../public/roof.js'
 import { drawSky } from '../public/sky.js'
 import { seeds } from '../public/seeds.js'
 import { renderLoop } from '../public/music.js'
+import { drawWeather } from '../public/weather.js'
+import { drawHarbour } from '../public/sea-art.js'
 
 mkdirSync('.tmp', { recursive: true })
 GlobalFonts.registerFromPath('public/fusion.woff2', 'Pixel')
@@ -89,6 +91,50 @@ function detail(tile, offset = 0) {
   ctx.drawImage(tile, 30, 320, 480, 312)
   ctx.restore()
 }
+const bottle = process.argv.includes('--bottle')
+const harbour = createCanvas(240, 94)
+const rewardRoom = createCanvas(160, 104)
+function message(y, label, line) {
+  box(39, y + 5, 462, 112, ink)
+  box(39, y, 462, 112, milk)
+  box(230, y - 6, 80, 13, '#efb26c')
+  text(label, y + 31, 19, '#805057', null)
+  text(line, y + 73, 29, ink, null)
+}
+function letterStory(i, t, tick) {
+  drawWeather(ctx, w, h, t < 3.5 ? 'rain' : 'meteor', i)
+  if (t < 3.5) {
+    text('凌晨两点，', 196, 52)
+    text('还有谁没睡？', 271, 60, milk, '#a15e71')
+    building(352 - Math.round(t * 18), tick)
+  } else if (t < 9) {
+    const sent = t >= 6
+    text(sent ? '有人捞到了。' : '寄出一只漂流瓶', 216, 46)
+    text(sent ? '收到一封回信' : '给还醒着的陌生人', 275, 24, gold)
+    drawHarbour(harbour, sent)
+    box(24, 333, 492, 200, ink)
+    ctx.drawImage(harbour, 30, 339, 480, 188)
+    message(556, '我  ·  02:00', '刚才的流星，分你一半。')
+    if (sent) {
+      const y = 697 + Math.round(42 * Math.max(0, 1 - 3 * (t - 6)))
+      message(y, '匿名来信  ·  02:03', '那我把愿望也分给你。')
+      if (t > 6.5) {
+        star(108, 253)
+        star(432, 253)
+      }
+    }
+  } else if (t < 12.5) {
+    text('第二晚，', 185, 46)
+    text('窗边多了一只兔子', 256, 40, gold)
+    drawRoom(rewardRoom.getContext('2d'), { ...seeds[15], lit: true, decor: 4, weather: 'meteor' }, tick)
+    detail(rewardRoom)
+    text('窗台收藏  ·  月兔灯', 702, 27)
+  } else {
+    text('今夜，', 194, 48)
+    text('你想写给谁？', 267, 53, gold, '#884961')
+    building(372 + Math.round((t - 12.5) * 5), tick, t > 12.9)
+  }
+}
 function render(i) {
   const t = i / fps,
     tick = Math.floor(i / 3) % 12
@@ -96,7 +142,8 @@ function render(i) {
   text('夜 猫 公 寓', 89, 23, '#c5c6ff')
   star(170, 89)
   star(370, 89)
-  if (t < 4) {
+  if (bottle) letterStory(i, t, tick)
+  else if (t < 4) {
     text('凌晨两点，', 196, 52)
     text('还有谁没睡？', 271, 60, milk, '#a15e71')
     building(352 - Math.round(t * 18), tick)
@@ -145,7 +192,7 @@ function render(i) {
 
 const cover = process.argv.includes('--proof')
 if (cover) {
-  for (const n of [1, 7, 10, 14]) {
+  for (const n of [1, 5, 7, 10, 14]) {
     render(n * fps)
     writeFileSync('.tmp/teaser-' + n + '.png', frame.toBuffer('image/png'))
   }
@@ -191,7 +238,7 @@ if (cover) {
       String(duration),
       '-movflags',
       '+faststart',
-      'docs/night.mp4',
+      bottle ? 'docs/bottle.mp4' : 'docs/night.mp4',
     ],
     { stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true }
   )

@@ -12,14 +12,19 @@
     <link rel="icon" href="cat.svg" />
     <link rel="preload" href="fusion.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="night.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
     <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="weather-layer" aria-hidden="true"></canvas>
     <header>
       <a href="#top" id="brand"><img src="cat.svg" alt="" width="36" height="36" />夜猫公寓</a>
       <div class="tools">
         <div class="clock" title="本地时间"><span data-icon="time"></span><time id="time"></time></div>
+        <button id="weather" class="bevel" aria-label="窗外天气" title="窗外天气">
+          <span data-icon="cloud"></span><span id="weather-name">天气</span>
+        </button>
         <button id="radio" class="bevel" aria-label="夜间电台" title="夜间电台">
           <span data-icon="note"></span><span class="station">夜间电台</span>
         </button>
@@ -43,6 +48,7 @@
     </main>
     <nav aria-label="公寓操作">
       <button id="random"><span data-icon="dice"></span>随机串门</button>
+      <button id="sea"><span data-icon="bottle"></span>漂流瓶<span id="unread" hidden></span></button>
       <button id="home" class="gold">
         <span data-icon="house"></span><span id="home-label">点亮房间</span>
       </button>

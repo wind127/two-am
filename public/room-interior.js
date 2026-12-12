@@ -1,5 +1,30 @@
 // Architecture and furniture are layered back to front. Layout 1 is mirrored
 // by drawRoom, so all scenes can use the same anchors for the activity and pet.
+function throughGlass(p, x, y, w, h) {
+  const { r, line, sparkle, frame, weather } = p
+  if (weather === 'meteor') {
+    const dx = x + w - 17 - frame * 2
+    const dy = y + 8 + frame
+    line(dx, dy, dx + 12, dy - 6, '#b1dcffa2')
+    sparkle(dx, dy, '#ffe7c3')
+    return
+  }
+  if (!['rain', 'storm', 'snow'].includes(weather)) return
+  const snow = weather === 'snow'
+  const storm = weather === 'storm'
+  r(x, y, w, h, snow ? '#b5efff29' : storm ? '#14123773' : '#2762a22f')
+  const count = Math.floor((w * h) / (storm ? 86 : 130))
+  for (let i = 0; i < count; i++) {
+    const drift = snow ? Math.round(2 * Math.sin((frame * Math.PI) / 6 + i)) : 0
+    const dx = x + 1 + ((i * 29 + drift + 2) % (w - 5))
+    const dy = y + 1 + ((i * 17 + Math.floor(((h - 6) * frame) / 12)) % (h - 6))
+    if (snow) {
+      if (i % 6 === 1) sparkle(dx, dy, '#d0ebff')
+      else r(dx, dy, 1, 1, '#fff6ebc0')
+    } else line(dx, dy + 4, dx + (storm ? 2 : 1), dy, '#aed4ff82')
+  }
+}
+
 function windowView(p, x, y, w, h, divisions) {
   const { r, oval, box, line, sparkle, ink, wood, edge, sky, frame, layout } = p
   box(x - 3, y - 3, w + 6, h + 7, wood)
@@ -42,6 +67,7 @@ function windowView(p, x, y, w, h, divisions) {
       r(x + dx, wy, 2, 2, ['#fca573', '#6595cf', '#393f6e', '#ffe391', '#363d71'][(j * 7 + i) % 5])
     }
   }
+  throughGlass(p, x, y, w, h)
   if (layout === 2) {
     r(x, bottom - 24, w, 3, ink)
     r(x, bottom - 24, w, 1, '#6579a9')
@@ -206,6 +232,146 @@ function landscape(p, x, y, w, h) {
   }
 }
 
+// The three keepsakes share the sideboard. Keep them in its 38 × 40 px bay,
+// behind the resident and clear of the pet on the floor.
+function rabbitLamp(p) {
+  const { r, oval, box, sparkle, lit, ink, edge, frame } = p
+  if (lit) {
+    oval(139, 36, 19, 20, '#ffce692f')
+    oval(139, 36, 16, 17, '#ffe19055')
+    sparkle(125, 23, frame < 6 ? '#fff9be' : '#ffcc75')
+    sparkle(154, 30, frame < 6 ? '#ffcc75' : '#fff9be')
+  }
+  box(126, 50, 26, 6, ink)
+  r(127, 51, 24, 1, edge)
+  r(128, 52, 22, 2, '#8f4d51')
+  r(137, 52, 4, 2, lit ? '#ffffab' : '#c07163')
+  // A ceramic moon behind a small pair of ears.
+  oval(139, 36, 15, 15, '#73364b')
+  oval(139, 36, 14, 14, '#f89a45')
+  oval(138, 35, 13, 13, lit ? '#fff591' : '#d8864c')
+  oval(135, 31, 7, 7, lit ? '#fff9bd' : '#e69766')
+  for (const [x, y] of [
+    [128, 35],
+    [131, 29],
+    [146, 27],
+  ])
+    oval(x, y, 1, 1, '#ffbf62')
+  for (const x of [136, 142]) {
+    oval(x, 36, 3, 7, '#7e394e')
+    oval(x, 36, 2, 6, '#fff7eb')
+    r(x, 32, 1, 6, '#ff9b8c')
+  }
+  oval(139, 43, 9, 7, '#7e394e')
+  oval(139, 43, 8, 6, '#fff7eb')
+  for (const dir of [-1, 1]) {
+    r(138 + dir * 4, 41, 2, lit && frame !== 7 ? 3 : 1, ink)
+    r(138 + dir * 6, 44, 2, 1, '#ff9287')
+    oval(139 + dir * 5, 49, 2, 1, '#fff4db')
+  }
+  r(138, 44, 2, 1, '#c75b66')
+  r(139, 45, 1, 1, '#a4475c')
+}
+
+function cherryTree(p) {
+  const { r, line, oval, box, ink, frame, lit } = p
+  // A glazed indigo pot, twisted trunk and clusters of five-petal flowers.
+  box(129, 48, 19, 8, '#30538b')
+  box(126, 46, 25, 5, '#649cb9')
+  r(128, 47, 21, 1, '#c8f4de')
+  r(131, 51, 3, 3, '#82bdc8')
+  r(136, 52, 6, 1, '#f5c667')
+  oval(138, 46, 9, 2, '#467458')
+  oval(135, 45, 4, 1, '#8ebd5e')
+  for (const [x, y, tx, ty] of [
+    [137, 46, 141, 38],
+    [141, 38, 138, 29],
+    [140, 41, 131, 35],
+    [131, 35, 129, 28],
+    [140, 37, 150, 28],
+    [142, 34, 151, 33],
+    [139, 32, 145, 23],
+  ]) {
+    for (const dx of [-1, 0, 1]) line(x + dx, y, tx + dx, ty, dx ? ink : '#ab6257')
+  }
+  for (const [x, y, s] of [
+    [132, 26, 6],
+    [147, 25, 6],
+    [138, 22, 6],
+    [150, 31, 6],
+    [137, 29, 6],
+    [126, 31, 5],
+  ]) {
+    oval(x, y, s + 1, s, '#873567')
+    oval(x, y - 1, s, s - 2, '#d64779')
+    for (const [dx, dy] of [
+      [-3, 0],
+      [0, -3],
+      [2, 0],
+    ]) {
+      oval(x + dx, y + dy, 2, 2, '#ff89a4')
+      r(x + dx - 1, y + dy - 1, 3, 1, '#ffd1bc')
+      r(x + dx - 1, y + dy, 1, 1, '#fff1d7')
+    }
+  }
+  if (lit)
+    for (let i = 0; i < 3; i++) {
+      const phase = (frame + i * 4) % 12
+      const x = [125, 147, 153][i] + Math.round(Math.sin(phase * 0.65) * 2)
+      r(x, 35 + Math.floor(phase * 1.6), 2, 1, '#ffb4c3')
+      r(x + (phase % 2), 36 + Math.floor(phase * 1.6), 1, 1, '#ff779a')
+    }
+}
+
+function orrery(p) {
+  const { r, oval, box, sparkle, ink, frame, lit } = p
+  const brass = '#d8804e',
+    gold = '#ffd976'
+  box(135, 40, 8, 13, brass)
+  box(127, 51, 24, 5, brass)
+  r(129, 52, 20, 1, gold)
+  r(138, 47, 2, 4, gold)
+  function orbit(start, sign) {
+    for (const outline of [true, false]) {
+      for (let i = start; i < start + 60; i++) {
+        const angle = (i * Math.PI) / 60
+        const x = Math.round(16 * Math.cos(angle)),
+          y = Math.round(5 * Math.sin(angle) + sign * x * 0.46)
+        if (outline) r(138 + x, 33 + y, 3, 3, '#7d3c4b')
+        else r(139 + x, 34 + y, 1, 1, i % 20 < 9 ? '#fff4ac' : gold)
+      }
+    }
+  }
+  orbit(60, 1)
+  orbit(60, -1)
+  oval(139, 34, 13, 13, ink)
+  oval(139, 34, 12, 12, brass)
+  oval(139, 34, 11, 11, '#27215b')
+  oval(139, 34, 10, 10, '#40419b')
+  oval(137, 32, 8, 8, '#4c80c0')
+  oval(135, 30, 5, 5, '#5dbee2')
+  for (const [x, y] of [
+    [136, 27],
+    [134, 31],
+    [144, 38],
+    [140, 34],
+  ])
+    r(x, y, 2, 1, '#cef6ff')
+  sparkle(138, 31, '#fff4ba')
+  sparkle(143, 27, '#fff4ba')
+  orbit(0, 1)
+  orbit(0, -1)
+  if (lit) {
+    sparkle(125, 20, frame < 6 ? '#ffc2d7' : '#fff7c5')
+    sparkle(152, 17, frame < 6 ? '#fff7c5' : '#ffc2d7')
+  }
+  const phase = ((lit ? frame : 0) * Math.PI) / 6
+  const x = 139 + Math.round(15 * Math.cos(phase))
+  const y = 34 + Math.round(5 * Math.sin(phase) + (x - 139) * 0.46)
+  oval(x, y, 2, 2, brass)
+  oval(x, y, 1, 1, '#fffac8')
+}
+
 function cabinet(p) {
   const { r, box, oval, ink, wood, edge, shade, decor, high, frame, glow } = p
   // Low, warm wooden sideboard.
@@ -259,7 +425,10 @@ function cabinet(p) {
       r(x + 2, y, 1, 1, ink)
     }
     r(124, 35, 1, 17, '#fffff773')
-  } else {
+  } else if (decor === 4) rabbitLamp(p)
+  else if (decor === 5) cherryTree(p)
+  else if (decor === 6) orrery(p)
+  else {
     for (const [x, y] of [
       [132, 24],
       [147, 31],
@@ -278,7 +447,8 @@ function cabinet(p) {
       oval(x, 49, 3, 3, '#716582')
       oval(x, 49, 1, 1, ink)
     }
-    for (let i = 0; i < 4; i++) r(135 + i * 2, 52 - ((frame + i * 3) % 6), 1, 1 + ((frame + i * 3) % 6), edge)
+    for (let i = 0; i < 4; i++)
+      r(135 + i * 2, 52 - ((frame + i * 3) % 6), 1, 1 + ((frame + i * 3) % 6), edge)
   }
 }
 

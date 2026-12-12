@@ -2,6 +2,7 @@ import { activities } from './house.js'
 import { drawRoom } from './room-art.js'
 import { songs } from './music.js'
 import { $, show, run } from './common.js'
+import { rewards, canPlace } from './rewards.js'
 
 const choices = {
   theme: ['灯光', '杏子黄', '薰衣草', '湖水蓝', '樱花粉', '薄荷绿', '星夜蓝'],
@@ -9,20 +10,25 @@ const choices = {
   avatar: ['发型', '深色短发', '丸子头', '浅金卷发', '蓝黑长发'],
   activity: ['此刻', ...activities],
   pet: ['宠物', '暂无', '小猫', '小狗', '兔子'],
-  decor: ['陈设', '绿植', '书架', '鱼缸', '唱片'],
+  decor: ['陈设', '绿植', '书架', '鱼缸', '唱片', ...rewards.map((item) => item.name)],
   music: ['音乐', ...songs],
 }
 
-export function edit(room, save) {
+export function edit(room, save, days = 0, selection) {
   const draft = room
     ? { ...room, lit: true }
     : { theme: 0, activity: 0, layout: 0, avatar: 0, pet: 1, decor: 1, music: 1, lit: true }
+  if (selection !== undefined && canPlace(selection, days)) draft.decor = selection
   const inputs = Object.entries(choices)
     .map(
       ([key, [label, ...items]]) =>
         `<label class="field"><span>${label}</span><select name="${key}">` +
         items
-          .map((s, i) => `<option value="${i}" ${i === draft[key] ? 'selected' : ''}>${s}</option>`)
+          .map((s, i) => {
+            const locked = key === 'decor' && !canPlace(i, days)
+            const suffix = locked ? ' · 第' + rewards[i - 4].day + '天' : ''
+            return `<option value="${i}" ${i === draft[key] ? 'selected' : ''} ${locked ? 'disabled' : ''}>${s}${suffix}</option>`
+          })
           .join('') +
         '</select></label>'
     )
@@ -51,8 +57,10 @@ export function edit(room, save) {
   preview()
   form.onchange = preview
   $('#reroll').onclick = () => {
-    for (const item of form.querySelectorAll('select'))
-      item.selectedIndex = Math.floor(Math.random() * item.length)
+    for (const item of form.querySelectorAll('select')) {
+      const allowed = [...item.options].filter((o) => !o.disabled)
+      item.value = allowed[Math.floor(Math.random() * allowed.length)].value
+    }
     preview()
   }
   form.onsubmit = (e) => {
