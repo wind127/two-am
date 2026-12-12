@@ -98,11 +98,10 @@ async function refresh(more = false) {
   notify('正在读取…')
   const review = current === 'reviews'
   $('#desk').hidden = !review
-  $('iframe').hidden = review
+  $('#report').replaceChildren()
   if (!more) {
     $('#queue').replaceChildren()
     $('#more').hidden = true
-    $('iframe').srcdoc = ''
   }
   try {
     const [data, list] = await Promise.all([
@@ -111,8 +110,15 @@ async function refresh(more = false) {
     ])
     if (ticket !== serial) return
     $('#urgent').textContent = data.pending || ''
-    if (!review) $('iframe').srcdoc = data[current]
-    else {
+    if (!review) {
+      // Mount once with the final document. A pending blank srcdoc navigation
+      // can otherwise race a fast dashboard response in WebKit.
+      const frame = document.createElement('iframe')
+      frame.title = '运营汇总'
+      frame.setAttribute('sandbox', '')
+      frame.srcdoc = data[current]
+      $('#report').append(frame)
+    } else {
       for (const row of list.reports) render(row)
       last = list.reports.at(-1)?.id
       $('#more').hidden = list.reports.length < 50

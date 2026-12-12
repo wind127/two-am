@@ -46,10 +46,17 @@ test('值班室 · 320 窄屏举报、核对内容、确认隐藏并读取两个
     for (const [view, copy] of [
       ['night', '次夜回访'],
       ['calendar', '次日留存'],
+      ['night', '次夜回访'],
     ]) {
       await page.locator('[data-view=' + view + ']').click()
+      await expect(page.locator('iframe')).toHaveAttribute('sandbox', '')
       await expect(page.frameLocator('iframe').locator('body')).toContainText(copy)
     }
+    await page.locator('#update').click()
+    await expect(page.frameLocator('iframe').locator('body')).toContainText('次夜回访')
+    await page.locator('[data-view=reviews]').click()
+    await expect(page.locator('iframe')).toHaveCount(0)
+    await expect(page.locator('article')).toContainText('已隐藏')
   } finally {
     server.close()
     server.closeAllConnections()

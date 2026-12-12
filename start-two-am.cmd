@@ -1,6 +1,12 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0" || exit /b 1
+node --input-type=module -e "import 'node:sqlite'" >nul 2>&1
+if errorlevel 1 (
+  echo Node.js with SQLite is required. Install Node.js 22.17 or newer 22.x, then try again.
+  pause
+  exit /b 1
+)
 set HOST=127.0.0.1
 set PORT=3000
 set DATA_DIR=./data

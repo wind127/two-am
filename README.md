@@ -2,6 +2,8 @@
 
 **夜猫公寓 4.0 · 今夜，有人等你**。窗外的末班车开走了。给下一位路过的住户留一句晚安，关灯去睡。明晚再来，听听那盏灯有没有回音。
 
+[从这里开始](docs/HANDOFF.md) · [值班室](docs/OPS.md) · [试住门禁](docs/TRIAL.md) · [首批邀请和推广文案](docs/LAUNCH.md)
+
 [16 秒短片](docs/lights.mp4) · [手机界面](docs/mobile.png) · [两点观察样图](docs/observation.png) · [部署说明](docs/DEPLOY.md) · [实测报告](docs/EVALUATION-v4.md) · [按夜统计样例](docs/night-metrics-demo.html)
 
 ![夜猫公寓的星空、屋顶和房间](docs/apartment.png)

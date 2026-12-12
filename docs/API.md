@@ -40,8 +40,8 @@ node server.js
 | --- | --- | --- |
 | GET /healthz | 无 | ok，仅检查进程响应，不发 Cookie |
 | GET /api/state | 可选 X-Scene-Key 请求头 | rooms（未变化时可省略）、sceneKey、echoes、me、online、snapshot、inbox、bottles、due（已到期未拆的本人未来信数）、restricted、growth、weather、nextWeather、changesAt |
-| POST /api/event | event 仅接受 visit 或 share | 前台访问返回 growth，分享返回 ok |
-| POST /api/room | 下方列出的全部房间资料，可附 tabId | id |
+| POST /api/event | event 仅接受 visit 或 share。visit 可附 source，取 room 或 report | 前台访问返回 growth，分享返回 ok |
+| POST /api/room | 下方列出的全部房间资料，可附 tabId。首次入住可附 source，未记录首访时用作来源 | id |
 | POST /api/presence | tabId 字符串、online 布尔值 | ok |
 | POST /api/knock | id 正整数房号 | knocks 累计次数 |
 | GET /api/notes?id=19 | 可追加 before 指定更早的留言，例如 &before=82 | notes 数组 |
