@@ -15,19 +15,23 @@
 
 ## 一键部署
 
-[下载项目 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip) 并解压。准备 Node.js 22.17 或更新的 22.x 版本。Windows 可双击 `start-two-am.cmd`，其他系统在项目目录运行下面这行命令。无需安装 npm 依赖或申请 API Key。
-
-~~~sh
-node server.js
-~~~
-
-打开 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)，看到「点亮房间」就可以入住。保留终端窗口，按 Ctrl+C 停止。
-
 **一键部署 Prompt** · 复制给本机 AI 助手
 
 ```text
-本机克隆 https://github.com/wind127/two-am 到新目录，运行 node server.js，仅监听本机，验证 /healthz 后给我地址。
+按 https://github.com/wind127/two-am 的 README「一键部署」在本机长期运行公寓，保留数据，交付访问、重启和备份方法。
 ```
+
+1. [下载项目 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip)，将解压出的项目文件放到个人主目录的 `Apps/two-am/`，确保该目录下有 `server.js`。使用 Node.js 22.17 或更新的 22.x 版本，运行时无需安装 npm 依赖。已有实例请先按[升级说明](docs/DEPLOY.md)备份，保留原地址和数据目录。
+2. Windows 可双击 `start-two-am.cmd`。也可在含 `server.js` 的目录运行下列命令，保留终端窗口。本机仅监听 `127.0.0.1`，只运行一个实例。
+
+   ~~~sh
+   node server.js
+   ~~~
+
+3. 打开 [本机公寓](http://127.0.0.1:3000/)，点「点亮房间」。按 Ctrl+C 停止，重启时从原目录执行同一命令。房间在 `data/two-am.sqlite`，钥匙在原浏览器的 Cookie 里。使用普通窗口，别清除站点数据。默认配置下，在项目目录运行 `node scripts/backup.js` 生成校验过的备份，另存一份到私有位置。
+4. **验收与交付**　用临时数据目录和独立浏览器验证入住、留言与重启恢复，正式实例保留运行。交付实际访问地址、启动目录、启停命令和备份位置，勿向已有数据库写入测试资料。
+
+**给朋友共用**　仅在获得对外部署授权、确定主机和域名后，按[多人部署指南](docs/DEPLOY.md)配置常驻单进程、私有持久卷、HTTPS 反代和 `PUBLIC_ORIGIN`。可用 Docker Compose 自动重启和定时备份。多人版依赖服务端，单独托管静态文件无法共享房间。
 
 ## 先住一晚
 
