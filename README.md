@@ -1,30 +1,43 @@
 # 夜猫公寓 · 凌晨两点，还有谁没睡？
 
-**想找人说句晚安，又怕吵醒谁。**
+**想说句晚安，又怕把朋友吵醒。**
 
-在这栋像素公寓里，挑一扇窗，布置自己的小房间。睡前去屋顶留一盏灯，接下来七天，只有一位邻居能读到你的话。明晚回来，看看有没有人道谢。
+和朋友的作息总错开？给小群搭一栋像素公寓。睡前去屋顶留一盏灯，写句晚安。接下来七天里，只有一位邻居能读到这句话。明晚回来，看看「昨夜回音」里有没有一句谢谢。
 
-**[看 16 秒短片《留一盏灯》](docs/lights.mp4)** · [在本机试住](#先住一晚) · [看手机版](docs/mobile.png) · [和朋友共用一栋楼](#让朋友一起入住)
+**[看 16 秒短片《留一盏灯》](docs/lights.mp4)** · [一键部署](#一键部署) · [看手机版](docs/mobile.png) · [和朋友共用一栋楼](#让朋友一起入住)
 
-[![雨夜里几扇窗还亮着灯，点击查看夜猫公寓的接灯短片](docs/apartment.png)](docs/lights.mp4)
+<p align="center">
+  <a href="docs/lights.mp4"><img width="74%" src="docs/apartment.png" alt="雨夜里几扇窗还亮着灯，点击查看夜猫公寓的接灯短片"></a>
+  <a href="docs/lamp.png"><img width="21%" src="docs/lamp.png" alt="屋顶留灯与邻居接灯的手机画面，点击放大"></a>
+</p>
 
-这是一款可以自己架设的多人网页应用。下方的住户、消息、日期和统计都是演示。短片讲的是虚构故事，[下载 MP4](https://github.com/wind127/two-am/raw/refs/heads/main/docs/lights.mp4) 可在本地观看。
+图中住户、消息、日期和统计均为演示。[下载 MP4](https://github.com/wind127/two-am/raw/refs/heads/main/docs/lights.mp4) 可在本地观看这个虚构的接灯故事。
 
-## 先住一晚
+## 一键部署
 
-[下载项目 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip) 并解压。准备好 Node.js 22.17 或更新的 22.x 版本。Windows 可双击 `start-two-am.cmd`，也可以在项目目录运行下面这行命令，无需安装运行依赖、申请 API Key 或联网加载素材。
+[下载项目 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip) 并解压。准备 Node.js 22.17 或更新的 22.x 版本。Windows 可双击 `start-two-am.cmd`，其他系统在项目目录运行下面这行命令。无需安装 npm 依赖或申请 API Key。
 
 ~~~sh
 node server.js
 ~~~
 
-打开 [本机公寓](http://127.0.0.1:3000/)，留着终端窗口。第一次来，可以自己扮演两位邻居。
+打开 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)，看到「点亮房间」就可以入住。保留终端窗口，按 Ctrl+C 停止。
+
+**一键部署 Prompt** · 复制给本机 AI 助手
+
+```text
+本机克隆 https://github.com/wind127/two-am 到新目录，运行 node server.js，仅监听本机，验证 /healthz 后给我地址。
+```
+
+## 先住一晚
+
+用两个浏览器窗口，自己扮演两位邻居。
 
 1. 在普通窗口点「点亮房间」，选盏灯、养只宠物。入住后关掉房间面板，去屋顶点「留一盏灯」，写一句晚安。
 2. 在无痕窗口打开同一地址，入住另一间房，接灯并道谢。两个普通标签页通常共用一个身份。
 3. 回到第一个窗口，刷新后点「昨夜回音」。如果楼里已经有人在等，系统会先送出更早的灯。
 
-试住也会在本机 `data/` 保存房间和互动，请用虚构资料。默认只在本机监听，按 Ctrl+C 停止，再次启动可继续。Node 22 可能打印 SQLite 实验性功能提示。
+试住也会在本机 `data/` 保存房间和互动，再次启动可继续。请用虚构资料。Node 22 可能打印 SQLite 实验性功能提示。
 
 ## 你走了，灯还亮着
 
@@ -33,7 +46,7 @@ node server.js
 有未读消息时，屋顶入口显示「昨夜回音」。便签、漂流瓶、星星和感谢都会出现在里面。接到的灯和电台文字只在当晚展示，服务器仍保有明文。请不要填写个人信息。详见[留灯、投稿与回音](docs/PORCH.md)。
 
 <p align="center">
-  <img src="docs/lamp.png" alt="一位住户接到屋顶留的灯" width="260">
+  <img src="docs/moods.png" alt="公寓里的情绪地图" width="260">
   <img src="docs/radio.png" alt="午夜电台今夜话题" width="260">
   <img src="docs/observation.png" alt="带有模拟标记的两点观察海报" width="260">
 </p>
