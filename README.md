@@ -1,127 +1,127 @@
-# 夜猫公寓 · 凌晨两点，还有谁没睡？
+# Two AM · Who's still awake?
 
-**想说句晚安，又怕把朋友吵醒。**
+**You want to say good night without waking anyone up.**
 
-和朋友的作息总错开？给小群搭一栋像素公寓。睡前去屋顶留一盏灯，写句晚安。接下来七天里，只有一位邻居能读到这句话。明晚回来，看看「昨夜回音」里有没有一句谢谢。
+[简体中文](README.zh-CN.md) · **[Watch *Leave a Light On* (16 seconds)](docs/lights.mp4)** · [Set up locally](#set-up-locally) · [Mobile preview](docs/mobile.png) · [Invite friends](#invite-friends-to-move-in)
 
-**[看 16 秒短片《留一盏灯》](docs/lights.mp4)** · [一键部署](#一键部署) · [看手机版](docs/mobile.png) · [和朋友共用一栋楼](#让朋友一起入住)
+When your friends keep different hours, give your group a little pixel apartment building. Leave a light on the roof before bed and write a goodnight message. Over the next seven days, just one neighbor can pick it up. Come back tomorrow night and see if there's a thank-you waiting in **昨夜回音** (Echoes of Last Night).
 
 <p align="center">
-  <a href="docs/lights.mp4"><img width="74%" src="docs/apartment.png" alt="雨夜里几扇窗还亮着灯，点击查看夜猫公寓的接灯短片"></a>
-  <a href="docs/lamp.png"><img width="21%" src="docs/lamp.png" alt="屋顶留灯与邻居接灯的手机画面，点击放大"></a>
+  <a href="docs/lights.mp4"><img width="74%" src="docs/apartment.png" alt="A few windows glow on a rainy night. Watch a neighbor pick up a light."></a>
+  <a href="docs/lamp.png"><img width="21%" src="docs/lamp.png" alt="Leaving and receiving a rooftop light on a phone. Tap to enlarge."></a>
 </p>
 
-图中住户、消息、日期和统计均为演示。[下载 MP4](https://github.com/wind127/two-am/raw/refs/heads/main/docs/lights.mp4) 可在本地观看这个虚构的接灯故事。
+The residents, messages, dates and statistics shown here are fictional. [Download the MP4](https://github.com/wind127/two-am/raw/refs/heads/main/docs/lights.mp4) to watch the story offline.
 
-## 一键部署
+## Set up locally
 
-**一键部署 Prompt** · 复制给本机 AI 助手
+**Give this prompt to an assistant on your computer.**
 
 ```text
-按 https://github.com/wind127/two-am 的 README「一键部署」在本机长期运行公寓，保留数据，交付访问、重启和备份方法。
+Follow “Set up locally” in the README at https://github.com/wind127/two-am to run the apartment on this computer long term. Preserve existing data and show me how to open, restart and back it up.
 ```
 
-1. [下载项目 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip)，将解压出的项目文件放到个人主目录的 `Apps/two-am/`，确保该目录下有 `server.js`。使用 Node.js 22.17 或更新的 22.x 版本，运行时无需安装 npm 依赖。已有实例请先按[升级说明](docs/DEPLOY.md)备份，保留原地址和数据目录。
-2. Windows 可双击 `start-two-am.cmd`。也可在含 `server.js` 的目录运行下列命令，保留终端窗口。本机仅监听 `127.0.0.1`，只运行一个实例。
+1. [Download the project ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip) and put the extracted project files in `Apps/two-am/` under your home directory. Check that `server.js` sits directly in that folder. Use Node.js 22.17 or a later 22.x release. Running the app requires no npm dependencies. For an existing instance, follow the [upgrade instructions](docs/DEPLOY.md) to back up first. Keep the original address and data directory.
+2. On Windows, double-click `start-two-am.cmd`. Alternatively, run the command below in the folder containing `server.js` and keep the terminal open. A local installation listens only on `127.0.0.1`. Run one instance.
 
    ~~~sh
    node server.js
    ~~~
 
-3. 打开 [本机公寓](http://127.0.0.1:3000/)，点「点亮房间」。按 Ctrl+C 停止，重启时从原目录执行同一命令。房间在 `data/two-am.sqlite`，钥匙在原浏览器的 Cookie 里。使用普通窗口，别清除站点数据。默认配置下，在项目目录运行 `node scripts/backup.js` 生成校验过的备份，另存一份到私有位置。
-4. **验收与交付**　用临时数据目录和独立浏览器验证入住、留言与重启恢复，正式实例保留运行。交付实际访问地址、启动目录、启停命令和备份位置，勿向已有数据库写入测试资料。
+3. Open the [local apartment](http://127.0.0.1:3000/) and click **点亮房间** (Light up a room). Press Ctrl+C to stop and run the same command in the same folder to restart. Rooms live in `data/two-am.sqlite`. Your key is a cookie in the original browser. Use a regular window and keep site data intact. With the default settings, run `node scripts/backup.js` in the project directory to make a verified backup. Keep another copy somewhere private.
+4. **Verify the setup.** Use a temporary data directory and a separate browser profile to check moving in, leaving notes and restoring state after a restart. Leave the main instance running. Provide the actual URL, working directory, start and stop commands and backup location. Keep test data out of an existing database.
 
-**给朋友共用**　仅在获得对外部署授权、确定主机和域名后，按[多人部署指南](docs/DEPLOY.md)配置常驻单进程、私有持久卷、HTTPS 反代和 `PUBLIC_ORIGIN`。可用 Docker Compose 自动重启和定时备份。多人版依赖服务端，单独托管静态文件无法共享房间。
+**Sharing with friends.** Once you have permission to deploy externally and have chosen a host and domain, follow the [multiplayer deployment guide](docs/DEPLOY.md) to configure a persistent single process, private persistent storage, an HTTPS reverse proxy and `PUBLIC_ORIGIN`. Docker Compose supports automatic restarts and scheduled backups. Shared rooms need a server. Static hosting alone can't keep everyone in the same building.
 
-## 先住一晚
+## Spend your first night
 
-用两个浏览器窗口，自己扮演两位邻居。
+Play two neighbors using two browser windows.
 
-1. 在普通窗口点「点亮房间」，选盏灯、养只宠物。入住后关掉房间面板，去屋顶点「留一盏灯」，写一句晚安。
-2. 在无痕窗口打开同一地址，入住另一间房，接灯并道谢。两个普通标签页通常共用一个身份。
-3. 回到第一个窗口，刷新后点「昨夜回音」。如果楼里已经有人在等，系统会先送出更早的灯。
+1. In a regular window, click **点亮房间**, choose a lamp and adopt a pet. Close the room panel, go to the roof and choose **留一盏灯** (Leave a light) to write a goodnight message. Tap **把灯留下** to leave it on the roof.
+2. Open the same URL in a private window, move into another room and tap **接一盏灯** (Pick up a light), then **说声谢谢** (Say thanks). Two regular tabs usually share one identity.
+3. Back in the first window, refresh and click **昨夜回音**. If someone else was waiting, the building delivers older lights first.
 
-试住也会在本机 `data/` 保存房间和互动，再次启动可继续。请用虚构资料。Node 22 可能打印 SQLite 实验性功能提示。
+Even a trial stay saves rooms and interactions locally in `data/` so you can continue after a restart. Use fictional details. Node 22 may print an experimental SQLite warning.
 
-## 你走了，灯还亮着
+## Your light stays on after you leave
 
-在屋顶点「留一盏灯」。住户每晚可以留一句话，七天内只有一位邻居能接到。对方可以说声谢谢。点「午夜电台」看今晚的问题，随机读一段回答。每天北京时间早上六点换题。这里的电台是文字互动，右上角的夜间电台可以放音乐。
+Each night, a resident can leave one message on the roof. Only one neighbor can pick it up within seven days and send back a thank-you. Open **午夜电台** (Midnight Radio) to read tonight's question and a random answer. The question changes at 06:00 Beijing time every day. This station is a text exchange. The night radio in the upper right plays music.
 
-有未读消息时，屋顶入口显示「昨夜回音」。便签、漂流瓶、星星和感谢都会出现在里面。接到的灯和电台文字只在当晚展示，服务器仍保有明文。请不要填写个人信息。详见[留灯、投稿与回音](docs/PORCH.md)。
+When you have unread messages, the roof shows **昨夜回音**. It collects notes, messages in bottles, stars and thanks. The app displays received lights and radio posts only for the evening. The server keeps a plaintext copy. Keep personal information out of messages. See [lights, submissions and replies](docs/PORCH.md).
 
 <p align="center">
-  <img src="docs/moods.png" alt="公寓里的情绪地图" width="260">
-  <img src="docs/radio.png" alt="午夜电台今夜话题" width="260">
-  <img src="docs/observation.png" alt="带有模拟标记的两点观察海报" width="260">
+  <img src="docs/moods.png" alt="The apartment's mood map" width="260">
+  <img src="docs/radio.png" alt="Tonight's Midnight Radio question" width="260">
+  <img src="docs/observation.png" alt="A 2 AM observation poster marked as a simulation" width="260">
 </p>
 
-**今夜同频**　公开心情后，地图告诉你此刻还有多少位住户和你一样。每晚北京时间 02:00，服务器保存[两点观察](docs/API.md#两点观察)汇总。公开心情的亮灯住户不足十人时，只数灯火。可在屋顶夜话、情绪地图或合影里打开，长按保存图片或复制当期链接。
+**Who feels the same tonight?** Share your mood to see how many residents feel the same way right now. At 02:00 Beijing time each night the server saves a [2 AM observation](docs/API.md#两点观察). If fewer than ten residents with lights on have public moods, the summary counts only lights. Open it from the rooftop, mood map or group photo. Press and hold to save the picture, or copy the link to that edition.
 
-## 今晚还醒着的理由
+## What's keeping you up?
 
-**情绪地图**　六栋楼分别代表想念、赶工、晚睡、放空、期待和休息。选一栋楼看看还有谁亮着灯，也能走进邻居的房间。预览不会公开自己的选择。主动公开后，关灯即隐藏，随时可以撤下。
+**Mood map.** Six buildings represent missing someone, racing a deadline, staying up late, zoning out, looking forward to something and resting. Choose a building to see whose lights are on and visit their rooms. Preview your choice privately. Once you share it, switching off your light hides it. You can withdraw it anytime.
 
-**夜猫报告**　最近七天里，有几晚你回来过，给几个人回过信？保存一张 960 × 1280 的像素卡。卡片展示房间布置和五项计数，不写昵称、房号和正文。部分设备也能直接打开系统分享菜单。
+**Night owl report.** How many nights did you visit in the last seven days? Of the bottles sent in that time, how many did you answer? Save a 960 × 1280 pixel-art card with your room and five counts. It omits nicknames, room numbers and message text. Some devices can open the system share menu directly.
 
-**未来信**　给 7 天、30 天或 365 天后的自己写信。回到同一个浏览器，信到了，屋顶就会亮出提醒。请保留房间 Cookie，失去后无法补发钥匙。正式多人版的未来信加密存储，漂流瓶仍为明文。
+**Letters to your future self.** Write to yourself 7, 30 or 365 days from now. When the letter comes due, return in the same browser for a rooftop reminder. Keep the room cookie. Lost keys can't be reissued. The full multiplayer deployment encrypts future letters at rest. Messages in bottles stay in plaintext.
 
 <p align="center">
-  <img src="docs/moods.png" alt="六栋情绪地图建筑与实时人数" width="245">
-  <img src="docs/report.png" alt="星光收藏家夜猫报告" width="245">
-  <img src="docs/future.png" alt="到期的七天信" width="245">
+  <img src="docs/moods.png" alt="Six mood buildings with live resident counts" width="245">
+  <img src="docs/report.png" alt="A Starlight Collector night owl report" width="245">
+  <img src="docs/future.png" alt="A letter arriving after seven days" width="245">
 </p>
 
-[夜记与隐私说明](docs/DIARY.md)
+[Night diary and privacy](docs/DIARY.md)
 
-## 去邻居家坐坐
+## Visit a neighbor
 
-1. 在线时窗户亮起，离开前台或断线后约半分钟内熄灭，也可自己关灯。
-2. 在「我的房间」复制链接，用另一个浏览器或无痕窗口打开，就能以邻居身份敲窗和贴便签。访客无须入住。作者和房主可以移除便签。
-3. 选择「随机串门」优先遇见亮灯的真实邻居。楼下六层是虚构的 18 间示例房，不计入在线人数。打开电台可选三首原创曲子，默认静音。
-4. 选择「全楼合影」保存此刻的 PNG，或选择日期回看北京时间凌晨两点的楼。每 20 层分一张图。房间内还可以单独导出明信片。
+1. Your window lights up when you're online and goes dark within about half a minute of moving the page into the background or losing the connection. You can also switch it off yourself.
+2. Copy the link from **我的房间** (My room) and open it in another browser or a private window. Visitors can knock and leave notes without moving in. Both the author and the room owner can remove a note.
+3. Choose **随机串门** (Random visit) to prioritize real neighbors with lights on. The 18 fictional rooms on the bottom six floors are left out of the online count. The radio has three original tracks and starts muted.
+4. Choose **全楼合影** (Building photo) to save the current scene as a PNG or pick a date to see the building as it looked at 02:00 Beijing time. Each image covers 20 floors. You can also export a postcard from inside a room.
 
 <p align="center">
-  <img src="docs/mobile.png" alt="手机上两列窗户的公寓" width="285">
+  <img src="docs/mobile.png" alt="Two columns of apartment windows on a phone" width="285">
   &nbsp;&nbsp;
-  <img src="docs/bottle.png" alt="给还醒着的人写一封信" width="285">
+  <img src="docs/bottle.png" alt="Writing a letter to someone who's still awake" width="285">
 </p>
 
-## 第二晚再回来
+## Come back tomorrow night
 
-**漂流瓶** · 入住后，给一位随机亮灯的邻居写信。没人在线时，信会留在海面，等下一位邻居捞起。一个瓶子只能被一人捞走。收信人可以回一封信、送一颗星。打开「寄出」就能读到回音。
+**Messages in bottles.** Once you've moved in, write to a random neighbor whose light is on. If nobody is online, the bottle floats until a neighbor picks it up. Only one person can receive it. They can write back once and send a star. Look under **寄出** (Sent) for replies.
 
-**窗台收藏** · 进入自己的房间，在第 2、3、7 个到访日分别解锁月兔灯、樱花树和星轨仪。按北京时间计数，哪天没来，进度也保留。
+**Windowsill collection.** Enter your room on your 2nd, 3rd and 7th visiting days to unlock the moon rabbit lamp, cherry tree and star tracker. Days follow Beijing time. Missing a day won't reset your progress.
 
-**窗外天气** · 点右上角的云，切换晴夜、细雨、落雪、雷雨和流星雨。全楼天气每三小时变化一次，个人选择只影响自己的画面和即时照片。天气由公寓生成，无需定位。
+**Weather outside.** Click the cloud in the upper right to switch between clear skies, drizzle, snow, thunderstorms and meteor showers. Building-wide weather changes every three hours. A personal choice affects only your view and instant photos. The apartment generates the weather without location access.
 
 <p align="center">
-  <img src="docs/gifts.png" alt="第 3 个到访日的窗台收藏" width="285">
+  <img src="docs/gifts.png" alt="Windowsill collection on the third day of visits" width="285">
   &nbsp;&nbsp;
-  <img src="docs/forecast.png" alt="在窗外看一场流星雨" width="285">
+  <img src="docs/forecast.png" alt="A meteor shower outside the window" width="285">
 </p>
 
-## 让朋友一起入住
+## Invite friends to move in
 
-复制出来的本机链接仅在同一台电脑上有效。多人访问需在同一个地址运行常驻服务，使用 HTTPS、单个 Node 进程和可写的持久卷。详见 [Docker Compose 和反向代理](docs/DEPLOY.md) 及 [接口与数据说明](docs/API.md)。GitHub 仓库保存代码，GitHub Pages 单独托管不能提供多人状态。
+A local link works only on the same computer. To share a building, run a persistent service at one address with HTTPS, a single Node process and a writable persistent volume. See [Docker Compose and reverse proxy setup](docs/DEPLOY.md) and the [API and data guide](docs/API.md). GitHub hosts the code. GitHub Pages alone can't provide shared state.
 
-- **房门钥匙**保存在浏览器 Cookie 里。换设备、清除 Cookie 或身份过期后无法找回房间。昵称不唯一。
-- **公开范围**包括昵称、心情、房间、便签和敲窗数。每天北京时间 02:00 服务自动存下公开房间场景，查看时再绘制高清图片。历史场景不含便签，后续编辑不会改写过去。该分钟服务离线会跳过当天。
-- **漂流瓶**对收发双方匿名，在服务器与备份中明文保存。请勿写入敏感资料。住户可以举报和屏蔽，运营者通过[本地审核工具](docs/MODERATION.md)处理举报。
-- **试运行**适合小圈子和小型社区。首次升级前运行 `node scripts/backup.js` 备份已有数据库。Compose 默认在持久卷内定时备份，仍需另存异机副本、指定审核人员并约定数据保留周期。详见[备份与恢复](docs/METRICS.md#在线备份与恢复演练)。
+- **Room keys** live in browser cookies. If you change devices, clear cookies or let the identity expire, you can't recover the room. Nicknames are nonunique.
+- **Public information** includes nicknames, shared moods, rooms, notes and knock counts. Each day at 02:00 Beijing time, the service saves the public room scene and renders the high-resolution picture when someone views it. Historical scenes omit notes and are unaffected by later edits. If the service is offline during that minute, it skips the day.
+- **Messages in bottles** keep senders and recipients anonymous to each other. The server and backups store the text in plaintext. Leave out sensitive details. Residents can report or block others. Operators handle reports with [local moderation tools](docs/MODERATION.md).
+- **Pilot deployments** suit small groups and communities. Before your first upgrade, back up the database with `node scripts/backup.js`. By default Compose schedules backups on the persistent volume. Keep a copy on another machine, assign moderators and agree on retention periods. See [backup and recovery](docs/METRICS.md#在线备份与恢复演练).
 
-## 观察试住效果
+## Evaluate a trial stay
 
-[4.0 版本交接](docs/HANDOFF.md) · [值班室](docs/OPS.md) · [按夜统计样例](docs/night-metrics-demo.html) · [两点观察样图](docs/observation.png)
+[4.0 handoff](docs/HANDOFF.md) · [Operations console](docs/OPS.md) · [Sample nightly metrics](docs/night-metrics-demo.html) · [2 AM sample poster](docs/observation.png)
 
-从[首批试住计划](docs/PILOT.md)开始。第一批可以先邀请 30 人，开启[小范围试住门禁](docs/TRIAL.md)。样本足够后再分批扩大。另备有[推广文案和短片](docs/LAUNCH.md)。
+Start with the [pilot plan](docs/PILOT.md). Try inviting 30 people in the first group and enable [limited trial access](docs/TRIAL.md). Expand in stages once the sample is large enough. [Launch copy and videos](docs/LAUNCH.md) are available.
 
-运行 `npm run ops` 打开[本机值班室](docs/OPS.md)，查看举报和两套真实统计。`npm run metrics:night` 按北京时间 06:00 换夜，统计入住速度、24 小时内互动与回应、次夜和第七夜回访、分享入口带来的入住。`npm run metrics:night-demo` 使用虚构住户验证[夜间口径](docs/NIGHT-METRICS.md)。
+Run `npm run ops` for the [local operations console](docs/OPS.md), reports and two sets of live metrics. `npm run metrics:night` starts a new night at 06:00 Beijing time and tracks time to move in, interaction and response within 24 hours, returns on the second and seventh nights, and move-ins from shared links. Run `npm run metrics:night-demo` with fictional residents to check the [nightly definitions](docs/NIGHT-METRICS.md).
 
-运行 `npm run metrics` 查看本地浏览器去重汇总。`node scripts/metrics.js --html data/pilot-01.html` 生成只保存在本机的新报告。运行 `npm run metrics:demo` 可用 420 位虚构访客检查计算方法。
+Run `npm run metrics` for local counts deduplicated by browser. `node scripts/metrics.js --html data/pilot-01.html` creates a new local-only report. Run `npm run metrics:demo` to check the calculation with 420 fictional visitors.
 
-[统计说明](docs/METRICS.md)列出七项指标和辅助转化率。回信率以寄出后满 168 小时的瓶子为分母，含未捞起的信。`npm run metrics:pilot` 可演练全部目标恰好达标的边界。`METRICS=0` 可关闭统计。统计表不保存 IP 和信件正文。
+The [metrics guide](docs/METRICS.md) lists seven measures and supporting conversion rates. The reply rate includes every bottle sent at least 168 hours ago, even unclaimed ones. `npm run metrics:pilot` simulates the boundary where every target is just met. Use `METRICS=0` to disable metrics. The metrics tables omit IP addresses and letter text.
 
-## 运行评测
+## Run the evaluations
 
 ~~~sh
 npm ci
@@ -131,14 +131,14 @@ npm run pilot
 npm run solo
 ~~~
 
-`npm test` 覆盖服务端、负载、绘图、统计与恢复。`npm run test:e2e` 运行三种浏览器引擎。`npm run pilot` 用 OpenSSL 验证[隔离 HTTPS 环境](docs/PILOT-HTTPS.md)中的反代、重启和备份还原。`npm run solo` 构建并验证[单人试住版](docs/DIARY.md#单人试住)。浏览器测试不使用正式住户数据。
+`npm test` covers the server, load, drawing, metrics and recovery. `npm run test:e2e` runs three browser engines. `npm run pilot` uses OpenSSL to verify the reverse proxy, restart and backup restoration in an [isolated HTTPS environment](docs/PILOT-HTTPS.md). `npm run solo` builds and checks the [single-player trial](docs/DIARY.md#单人试住). Browser tests keep real residents' data separate.
 
-[4.0 计划与验收](docs/PLAN-v4.md) · [本次评测](docs/EVALUATION-v4.md) · [3.0 基线](docs/EVALUATION-v3.md) · [2.0 基线](docs/EVALUATION-v2.md) · [初版基线](docs/EVALUATION.md)
+[4.0 plan and acceptance checks](docs/PLAN-v4.md) · [Current evaluation](docs/EVALUATION-v4.md) · [3.0 baseline](docs/EVALUATION-v3.md) · [2.0 baseline](docs/EVALUATION-v2.md) · [Original baseline](docs/EVALUATION.md)
 
-## 制作素材
+## Create the media
 
-`node scripts/lights-video.js` 可复现[灯火短片](docs/lights.mp4)和[模拟海报](docs/observation.png)。只生成海报可加 `--poster`。短片是创作的接灯故事，不取用任何真实住户的房间或消息。
+Run `node scripts/lights-video.js` to reproduce the [rooftop short](docs/lights.mp4) and [simulated poster](docs/observation.png). Add `--poster` for the poster alone. The short tells a fictional story without using any real rooms or messages.
 
-`node scripts/preview.js` 使用独立演示楼与可调时钟重绘预览图、明信片和夜猫卡。随后运行 `node scripts/teaser.js --diary` 可生成 3.0 夜记短片。`--bottle` 生成[漂流瓶短片](docs/bottle.mp4)，去掉参数可生成[初版敲窗短片](docs/night.mp4)。三支竖屏短片各 16 秒，配乐为原创曲目《末班电车》，需要支持 libx264 与 AAC 的 FFmpeg，可通过 FFMPEG 环境变量指定路径。素材均使用虚构住户。
+`node scripts/preview.js` redraws previews, postcards and night owl cards with a separate demo building and an adjustable clock. Then run `node scripts/teaser.js --diary` for the 3.0 diary short. Use `--bottle` for the [bottle short](docs/bottle.mp4), or omit the argument for the [original window-knocking short](docs/night.mp4). Each of the three vertical videos lasts 16 seconds and features the original track *Last Train*. FFmpeg needs libx264 and AAC support. Set `FFMPEG` to specify its path. All residents shown are fictional.
 
-房间、住户和天际线使用 Canvas 逐像素绘制。随附字体为 [Fusion Pixel 12px Proportional SC](https://github.com/TakWolf/fusion-pixel-font)，取自 @fontsource/fusion-pixel-12px-proportional-sc 5.3.1。首屏使用重新命名的 Night Tenants 字体子集，两者均按 [SIL Open Font License 1.1](docs/OFL.txt) 分发。更新固定界面文字后，可用配有 fontTools 的 Python 执行 `python -B -X utf8 scripts/type.py` 重建子集，访客输入中缺少的字形由系统字体补齐。
+Canvas draws the rooms, residents and skyline pixel by pixel. The bundled font is [Fusion Pixel 12px Proportional SC](https://github.com/TakWolf/fusion-pixel-font) from `@fontsource/fusion-pixel-12px-proportional-sc` 5.3.1. The opening screen uses a subset renamed Night Tenants. Both are distributed under the [SIL Open Font License 1.1](docs/OFL.txt). After changing fixed interface text, use Python with fontTools to run `python -B -X utf8 scripts/type.py` and rebuild the subset. System fonts supply missing glyphs in visitor input.
