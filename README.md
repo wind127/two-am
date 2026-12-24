@@ -4,7 +4,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · **[Try solo preview](https://wind127.github.io/two-am/)** · [Watch *Leave a Light On* (16s)](docs/lights.mp4) · [Set up locally](#set-up-locally) · [Mobile preview](docs/mobile.png) · [Invite friends](#invite-friends-to-move-in)
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Pixel%20Canvas-3265bc?style=flat-square)
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) [![release](https://img.shields.io/badge/release-v4.0.0-3265bc?style=flat-square)](https://github.com/wind127/two-am/releases/tag/v4.0.0) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Docker-3265bc?style=flat-square)
 
 When your friends keep different hours, give your group a little pixel apartment building. Leave a light on the roof before bed and write a goodnight message. Over the next seven days, just one neighbor can pick it up. Come back tomorrow night and see if there's a thank-you waiting in **昨夜回音** (Echoes of Last Night).
 
@@ -33,7 +33,13 @@ Follow “Set up locally” in the README at https://github.com/wind127/two-am t
 3. Open the [local apartment](http://127.0.0.1:3000/) and click **点亮房间** (Light up a room). Press Ctrl+C to stop and run the same command in the same folder to restart. Rooms live in `data/two-am.sqlite`. Your key is a cookie in the original browser. Use a regular window and keep site data intact. With the default settings, run `node scripts/backup.js` in the project directory to make a verified backup. Keep another copy somewhere private.
 4. **Verify the setup.** Use a temporary data directory and a separate browser profile to check moving in, leaving notes and restoring state after a restart. Leave the main instance running. Provide the actual URL, working directory, start and stop commands and backup location. Keep test data out of an existing database.
 
-**Sharing with friends.** Once you have permission to deploy externally and have chosen a host and domain, follow the [multiplayer deployment guide](docs/DEPLOY.md) to configure a persistent single process, private persistent storage, an HTTPS reverse proxy and `PUBLIC_ORIGIN`. Docker Compose supports automatic restarts and scheduled backups. Shared rooms need a server. Static hosting alone can't keep everyone in the same building.
+**Sharing with friends.** Once you have permission to deploy externally and have chosen a host and domain, follow the [multiplayer deployment guide](docs/DEPLOY.md) to configure a persistent single process, private persistent storage, an HTTPS reverse proxy and `PUBLIC_ORIGIN`. You can also pull the prebuilt multi-arch container image (`linux/amd64`, `linux/arm64`) from GHCR:
+
+```sh
+docker run -d --name two-am -p 3000:3000 -v two-am-data:/var/lib/two-am ghcr.io/wind127/two-am:latest
+```
+
+Shared rooms need a server. Static hosting alone can't keep everyone in the same building.
 
 ## Spend your first night
 

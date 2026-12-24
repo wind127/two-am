@@ -4,7 +4,7 @@
 
 [English](README.md) · **简体中文** · **[在线单人试住](https://wind127.github.io/two-am/)** · [看 16 秒短片《留一盏灯》](docs/lights.mp4) · [一键部署](#一键部署) · [看手机版](docs/mobile.png) · [和朋友共用一栋楼](#让朋友一起入住)
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Pixel%20Canvas-3265bc?style=flat-square)
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) [![release](https://img.shields.io/badge/release-v4.0.0-3265bc?style=flat-square)](https://github.com/wind127/two-am/releases/tag/v4.0.0) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Docker-3265bc?style=flat-square)
 
 和朋友的作息总错开？给小群搭一栋像素公寓。睡前去屋顶留一盏灯，写句晚安。接下来七天里，只有一位邻居能读到这句话。明晚回来，看看「昨夜回音」里有没有一句谢谢。
 
@@ -33,7 +33,13 @@
 3. 打开 [本机公寓](http://127.0.0.1:3000/)，点「点亮房间」。按 Ctrl+C 停止，重启时从原目录执行同一命令。房间在 `data/two-am.sqlite`，钥匙在原浏览器的 Cookie 里。使用普通窗口，别清除站点数据。默认配置下，在项目目录运行 `node scripts/backup.js` 生成校验过的备份，另存一份到私有位置。
 4. **验收与交付**　用临时数据目录和独立浏览器验证入住、留言与重启恢复，正式实例保留运行。交付实际访问地址、启动目录、启停命令和备份位置，勿向已有数据库写入测试资料。
 
-**给朋友共用**　仅在获得对外部署授权、确定主机和域名后，按[多人部署指南](docs/DEPLOY.md)配置常驻单进程、私有持久卷、HTTPS 反代和 `PUBLIC_ORIGIN`。可用 Docker Compose 自动重启和定时备份。多人版依赖服务端，单独托管静态文件无法共享房间。
+**给朋友共用**　仅在获得对外部署授权、确定主机和域名后，按[多人部署指南](docs/DEPLOY.md)配置常驻单进程、私有持久卷、HTTPS 反代和 `PUBLIC_ORIGIN`。也可以直接拉取 GHCR 预构建多架构镜像（`linux/amd64`、`linux/arm64`）：
+
+```sh
+docker run -d --name two-am -p 3000:3000 -v two-am-data:/var/lib/two-am ghcr.io/wind127/two-am:latest
+```
+
+多人版依赖服务端，单独托管静态文件无法共享房间。
 
 ## 先住一晚
 
