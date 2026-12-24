@@ -2,9 +2,9 @@
 
 **You want to say good night without waking anyone up.**
 
-**English** · [简体中文](README.zh-CN.md) · **[Watch *Leave a Light On* (16 seconds)](docs/lights.mp4)** · [Set up locally](#set-up-locally) · [Mobile preview](docs/mobile.png) · [Invite friends](#invite-friends-to-move-in)
+**English** · [简体中文](README.zh-CN.md) · **[Try solo preview](https://wind127.github.io/two-am/)** · [Watch *Leave a Light On* (16s)](docs/lights.mp4) · [Set up locally](#set-up-locally) · [Mobile preview](docs/mobile.png) · [Invite friends](#invite-friends-to-move-in)
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Pixel%20Canvas-3265bc?style=flat-square)
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Pixel%20Canvas-3265bc?style=flat-square)
 
 When your friends keep different hours, give your group a little pixel apartment building. Leave a light on the roof before bed and write a goodnight message. Over the next seven days, just one neighbor can pick it up. Come back tomorrow night and see if there's a thank-you waiting in **昨夜回音** (Echoes of Last Night).
 
