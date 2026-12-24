@@ -1,0 +1,210 @@
+.rooftop {
+  display: inline-flex;
+  align-items: center;
+  margin: 10px auto 0;
+  padding: 0 4px;
+  background: #161637e8;
+  box-shadow:
+    0 2px #0e0f2a,
+    inset 0 0 0 1px #645c8b;
+  border-radius: 6px;
+}
+.rooftop button {
+  position: relative;
+  background: transparent;
+  color: #eee7ff;
+  border-radius: 4px;
+  font: 18px var(--pixel);
+  padding: 0 15px;
+  gap: 8px;
+  min-height: 42px;
+}
+.rooftop button + button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(50% - 7px);
+  height: 14px;
+  width: 1px;
+  background: #575782;
+}
+#moods .icon {
+  color: #83e5cc;
+}
+#portrait .icon,
+.personal .icon {
+  color: var(--gold);
+}
+#future .icon {
+  color: #ffafb9;
+}
+#due {
+  font: 16px/1 var(--pixel);
+  position: absolute;
+  right: -5px;
+  top: -6px;
+  color: #32142d;
+  background: #ffb0a4;
+  min-width: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 1px;
+}
+.town-banner {
+  background: #0e112c;
+  box-shadow: 0 0 0 3px #13122c;
+}
+#district {
+  cursor: pointer;
+  box-shadow: none;
+}
+.town-controls {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.town-controls button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: relative;
+  font: 16px var(--pixel);
+  padding: 8px 0 7px;
+  border-radius: 0;
+  color: var(--district);
+  background: #1a1b3d;
+}
+.town-controls button + button {
+  border-left: 1px solid #35355c;
+}
+.town-controls button[aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--district);
+  background: #36345b;
+}
+.town-controls button:focus-visible {
+  z-index: 1;
+}
+.town-controls b {
+  font: 17px var(--pixel);
+  color: var(--cream);
+}
+#mood-line,
+.postbar {
+  margin: 19px 0 13px;
+}
+#mood-line strong,
+.postbar strong {
+  font: 21px var(--pixel);
+}
+#my-choice {
+  font-size: 14px;
+  color: var(--mint);
+  border-top: 1px dashed var(--trim);
+  padding-top: 6px;
+}
+#print canvas {
+  width: min(100%, 44vh);
+  margin: auto;
+  box-shadow: 0 0 0 2px var(--trim);
+}
+#print {
+  margin-bottom: 16px;
+}
+#method {
+  font-size: 14px;
+  margin: 10px 0 0;
+}
+#method summary {
+  cursor: pointer;
+  color: var(--mint);
+  padding-block: 6px;
+}
+#future-list {
+  line-height: 1.7;
+}
+.future-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 0;
+  border-top: 1px dashed #66608c;
+}
+.future-item small {
+  display: block;
+  font-size: 14px;
+  color: #d2ccef;
+}
+.future-item > span {
+  color: var(--mint);
+  flex-shrink: 0;
+  font: 18px var(--pixel);
+}
+.future-item button {
+  font: 18px var(--pixel);
+  padding-inline: 12px;
+}
+#future-form .periods {
+  margin: 8px 0 16px;
+}
+#paper {
+  margin: 14px 0 18px;
+  padding: 15px 17px 25px;
+  background: #fff1cf;
+  box-shadow: 0 4px #c68474;
+  color: #342544;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+}
+@media (max-width: 700px) {
+  .rooftop button {
+    font-size: 16px;
+    min-height: 40px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .rooftop {
+    margin-top: 10px;
+  }
+  .building {
+    margin-top: 3px;
+  }
+}
+@media (max-width: 375px) {
+  .rooftop button {
+    font-size: 15px;
+    padding: 0 7px;
+  }
+  .town-controls button {
+    font-size: 15px;
+  }
+  .postbar strong,
+  #mood-line strong {
+    font-size: 18px;
+  }
+  .future-item {
+    font-size: 14px;
+  }
+  .future-item button {
+    font-size: 16px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 335px) {
+  .rooftop button {
+    padding: 0 6px;
+    gap: 3px;
+  }
+  #content .town-controls button {
+    font-size: 14px;
+  }
+}
+
+#solo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;background:#191934ef;border-bottom:1px solid #565585;font-size:14px;padding:4px 12px;column-gap:20px}
+#solo b,#solo-day{color:var(--gold)}
+#solo button{min-height:36px;margin:3px 0 3px 9px;padding:0 12px;color:var(--mint);font:16px var(--pixel)}
+#solo-day{display:inline-block;min-width:56px}
+#share{display:none!important}
+dialog .bar h2:after{content:"试住";font-size:14px;margin-left:9px;color:var(--mint)}
+@media(max-width:480px){header{padding-top:9px}.intro{padding-top:9px}#solo{font-size:14px}#solo button{min-height:33px}}
