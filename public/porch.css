@@ -1,84 +1,96 @@
 #porch {
-  color: #ffe19d;
-  background: #4b2c43;
+  color: #ffe4a4;
+  background: linear-gradient(180deg, rgba(102, 54, 74, 0.92) 0%, rgba(72, 37, 58, 0.95) 100%);
+  border: 1px solid rgba(232, 154, 114, 0.56);
   box-shadow:
-    inset 0 0 0 1px #bb745e,
-    inset 0 -3px #331d37;
-  margin-left: -4px;
+    inset 0 1px 0 rgba(255, 228, 178, 0.24),
+    0 2px 10px rgba(84, 34, 48, 0.35);
 }
 #porch .icon {
-  color: #ffbd68;
-  filter: drop-shadow(0 0 5px #fa884e80);
+  color: #ffc36e;
+  filter: drop-shadow(0 0 6px rgba(250, 146, 82, 0.55));
 }
 #echo-count {
   position: absolute;
   right: -5px;
-  top: -9px;
-  padding: 2px 4px;
+  top: -8px;
+  padding: 2px 5px;
   border: 2px solid var(--ink);
+  border-radius: 6px;
   background: var(--mint);
   color: var(--ink);
-  font: 16px/1 var(--pixel);
+  font: 15px/1 var(--pixel);
+  font-variant-numeric: tabular-nums;
   z-index: 1;
 }
 #porch-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 3px;
-  margin: 0 0 12px;
+  padding: 3px;
+  margin: 0 0 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
 }
 #porch-tabs button {
   min-width: 0;
+  min-height: 38px;
   padding: 0 3px;
+  border-radius: 7px;
   font: 17px var(--pixel);
 }
 #porch-tabs button:not([aria-pressed='true']) {
-  background: var(--ink);
-  color: #dbd9ef;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--muted);
 }
 #porch-view {
   min-height: 170px;
 }
 #porch-view .banner {
-  box-shadow: 0 0 0 2px var(--ink);
+  border-radius: var(--radius-sm);
 }
 .porch-title {
   font: 21px/1.45 var(--pixel);
   color: var(--gold);
-  margin: 15px 0 4px;
+  margin: 14px 0 4px;
 }
 #porch-view .porch-help {
   margin: 6px 0 12px;
-  line-height: 1.6;
+  line-height: 1.62;
 }
 #porch-post {
-  border-top: 1px dashed #636693;
-  padding-top: 12px;
-  margin-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 14px;
+  margin-top: 16px;
 }
 #porch-post textarea {
-  margin: 7px 0 10px;
-  min-height: 70px;
-  font: 16px/1.5 var(--ui);
+  margin: 8px 0 12px;
+  min-height: 74px;
+  font: 16px/28px var(--ui);
 }
 .dispatch,
 .my-line {
   margin: 12px 0;
-  padding: 7px 14px;
-  background: #191b39;
+  padding: 11px 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
   border-left: 3px solid var(--mint);
+  border-radius: var(--radius-sm);
 }
 .dispatch .field {
-  margin: 0;
+  margin: 0 0 6px;
   color: var(--mint);
 }
 .dispatch blockquote,
 .my-line p {
-  margin: 0 0 8px;
-  line-height: 1.65;
+  margin: 0 0 4px;
+  line-height: 1.68;
 }
 .my-line {
-  border-color: #b795da;
+  border-left-color: #bc9ce4;
 }
 .thanked {
   color: var(--mint);
@@ -89,20 +101,27 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 3px;
+  gap: 4px;
   width: 100%;
-  margin: 6px 0;
-  padding: 10px 12px;
+  margin: 7px 0;
+  padding: 11px 14px;
   text-align: left;
   white-space: normal;
+  background: var(--surface-control-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
 }
 .echo-line small {
   color: var(--mint);
+  font-variant-numeric: tabular-nums;
 }
 #observation {
   width: 100%;
   max-width: 365px;
-  margin: 0 auto 12px;
+  margin: 0 auto 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 10px 28px rgba(5, 6, 22, 0.48);
   image-rendering: auto;
   -webkit-touch-callout: default;
 }
@@ -111,19 +130,31 @@
 }
 .field #together {
   color: var(--mint);
-  font-size: 15px;
+  font-size: 14.5px;
   flex: 1;
 }
 #hourly,
 #to-observation {
   flex-shrink: 0;
 }
+@media (hover: hover) {
+  #porch:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(122, 64, 86, 0.96) 0%, rgba(88, 44, 68, 0.98) 100%);
+    border-color: rgba(255, 190, 134, 0.78);
+    color: #fff0c4;
+  }
+  #porch-tabs button:not([aria-pressed='true']):hover:not(:disabled) {
+    background: rgba(140, 144, 218, 0.14);
+    border-color: transparent;
+    color: var(--cream);
+  }
+}
 @media (max-width: 700px) {
   .rooftop button {
-    padding: 0 10px;
+    padding: 0 9px;
     font-size: 16px;
     gap: 5px;
-    min-height: 44px;
+    min-height: 42px;
   }
 }
 @media (max-width: 440px) {
