@@ -114,11 +114,33 @@ test('a stale or missing browser identity cannot accidentally move in twice or o
   assert.equal((await lost('state')).rooms.length, seeds.length + 1)
 })
 
+test('guests can read notes but cannot knock or post until their own cookie has a room', async (t) => {
+  const { browser } = await setup(t)
+  const owner = browser(), guest = browser()
+  const { id } = await owner('room', profile)
+  await owner('notes', { id, text: '窗边的月亮' })
+  const before = await owner('state')
+  const denied = { error: '请先点亮自己的房间' }
+  assert.deepEqual(await guest('knock', { id, expectedId: id }, 403), denied)
+  const draft = { id, name: '冒充房主', text: '晚上好' }
+  assert.deepEqual(await guest('notes', draft, 403), denied)
+  const { notes } = await guest('notes?id=' + id)
+  assert.deepEqual(notes.map((note) => note.text), ['窗边的月亮'])
+  assert.deepEqual(await owner('state'), before)
+
+  // Rejected requests must not consume the interaction-specific cooldowns.
+  await guest('room', { ...profile, name: '刚来的邻居' })
+  assert.equal((await guest('knock', { id })).knocks, 1)
+  await guest('notes', draft)
+  assert.equal((await owner('notes?id=' + id)).notes[0].name, '刚来的邻居')
+})
+
 test('new-note signal is private to its recipient and excludes their own note', async (t) => {
   const { browser } = await setup(t)
   const resident = browser(),
     visitor = browser()
   const { id } = await resident('room', profile)
+  await visitor('room', profile)
   await resident('notes', { id, text: '自己的便签' })
   assert.equal((await resident('state')).inbox, 0)
   const note = await visitor('notes', { id, text: '月色真好' })
@@ -180,10 +202,12 @@ test('leases expire and closing a single tab does not darken a second tab', asyn
   assert.equal(state.rooms[18].lit, false)
 })
 
-test('knocks count across sessions, with a cooldown per room and guest', async (t) => {
+test('knocks count across sessions, with a cooldown per room and resident', async (t) => {
   const { browser, tick } = await setup(t)
   const a = browser(),
     b = browser()
+  await a('room', profile)
+  await b('room', profile)
   assert.equal((await a('knock', { id: 1 })).knocks, 3)
   await a('knock', { id: 1 }, 429)
   assert.equal((await b('knock', { id: 1 })).knocks, 4)
@@ -198,17 +222,18 @@ test('only writers and the room owner may remove notes; the newest comes first',
   const { browser, tick } = await setup(t)
   const owner = browser(),
     writer = browser(),
-    guest = browser(),
+    neighbor = browser(),
     other = browser()
   const { id } = await owner('room', profile)
   await writer('room', { ...profile, name: '晚风' })
+  await neighbor('room', { ...profile, name: '灯火' })
   const first = await writer('notes', { id, text: '  你好  ', name: '冒充房主' })
   tick(100)
-  const last = await guest('notes', { id, text: '晚安' })
+  const last = await neighbor('notes', { id, text: '晚安' })
   await writer('notes', { id, text: '太快' }, 429)
   const { notes } = await other('notes?id=' + id)
   assert.equal(notes.length, 2)
-  assert.equal(notes[0].name, '夜游客')
+  assert.equal(notes[0].name, '灯火')
   assert.equal(notes[1].name, '晚风')
   assert.equal(notes[1].text, '你好')
   assert.equal(notes[0].createdAt - notes[1].createdAt, 100)
@@ -218,10 +243,10 @@ test('only writers and the room owner may remove notes; the newest comes first',
   assert.ok((await owner('notes?id=' + id)).notes.every((n) => n.canDelete))
   await other('notes/' + last.id, null, 403, 'DELETE')
   await writer('notes/' + last.id, null, 403, 'DELETE')
-  await guest('notes/' + last.id, null, 200, 'DELETE')
+  await neighbor('notes/' + last.id, null, 200, 'DELETE')
   await owner('notes/' + first.id, null, 200, 'DELETE')
   await owner('notes/' + first.id, null, 404, 'DELETE')
-  assert.deepEqual((await guest('notes?id=' + id)).notes, [])
+  assert.deepEqual((await other('notes?id=' + id)).notes, [])
 })
 
 test('02:00 in Shanghai: capture once, remain immutable and skip downtime', async (t) => {
@@ -264,8 +289,9 @@ test('cached state reflects edits, knocks, and the exact last lease expiry', asy
   assert.equal((await b('state')).rooms.at(-1).name, profile.name)
   await a('room', { ...profile, name: '果子' })
   assert.equal((await b('state')).rooms.at(-1).name, '果子')
+  await b('room', profile)
   await b('knock', { id: 19 })
-  assert.equal((await a('state')).rooms.at(-1).knocks, 1)
+  assert.equal((await a('state')).rooms.find((room) => room.id === 19).knocks, 1)
   tick(10_000)
   await a('presence', { tabId: 'first', online: true })
   tick(20_000)
@@ -336,6 +362,7 @@ test('restart reopens the same database, retaining the archive and roles but no 
   const a = browser(),
     b = browser()
   await a('room', profile)
+  await b('room', profile)
   await b('knock', { id: 1 })
   await b('notes', { id: 19, text: '会记得我吗' })
   tick(5_000)
@@ -344,23 +371,26 @@ test('restart reopens the same database, retaining the archive and roles but no 
   const view = await a('state')
   assert.equal(view.me, 19)
   assert.equal(view.online, 0)
-  assert.equal(view.rooms.length, 19)
+  assert.equal(view.rooms.length, 20)
+  assert.equal((await b('state')).me, 20)
   assert.equal(view.rooms[0].knocks, 3)
   assert.deepEqual(await b('snapshot'), snapshot)
   assert.equal((await a('notes?id=19')).notes[0].canDelete, true)
   assert.equal((await b('notes?id=19')).notes[0].text, '会记得我吗')
 })
 
-test('concurrent edits keep one room per cookie; concurrent visitors never lose a knock', async (t) => {
+test('concurrent edits keep one room per cookie; concurrent residents never lose a knock', async (t) => {
   const { browser } = await setup(t)
   const resident = browser()
   await resident('state')
   const saved = await Promise.all(Array.from({ length: 10 }, () => resident('room', profile)))
   assert.ok(saved.every((data) => data.id === 19))
-  await Promise.all(Array.from({ length: 20 }, () => browser()('knock', { id: 19 })))
+  const neighbors = Array.from({ length: 20 }, browser)
+  await Promise.all(neighbors.map((neighbor) => neighbor('room', profile)))
+  await Promise.all(neighbors.map((neighbor) => neighbor('knock', { id: 19 })))
   const view = await resident('state')
-  assert.equal(view.rooms.length, 19)
-  assert.equal(view.rooms.at(-1).knocks, 20)
+  assert.equal(view.rooms.length, 19 + neighbors.length)
+  assert.equal(view.rooms.find((room) => room.id === 19).knocks, neighbors.length)
 })
 
 test('new rooms are throttled by address across cookie jars, and the quota recovers', async (t) => {

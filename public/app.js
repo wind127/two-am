@@ -29,6 +29,8 @@ try {
 } catch {}
 const find = (id) => state?.rooms.find((r) => r.id === id)
 const mine = () => find(state?.me)
+// One draft per neighbor, confined to this page and never included in the room profile.
+const noteDrafts = new Map()
 function ready() {
   if (!state) notify('正在连接公寓，请稍后再试')
   return !!state
@@ -48,6 +50,26 @@ $('#brand').onclick = (e) => {
   top()
 }
 $('#close').onclick = () => dialog.close()
+// Some mobile keyboards only shrink the visual viewport. Keep the focused
+// field and the adjacent submit button above the keyboard and below the bar.
+function revealField() {
+  const field = document.activeElement
+  if (!dialog.open || !field?.matches('#write input, #roomForm input')) return
+  requestAnimationFrame(() => {
+    if (field !== document.activeElement) return
+    const view = window.visualViewport
+    const top = Math.max(view?.offsetTop || 0, $('.bar').getBoundingClientRect().bottom)
+    const bottom = Math.min(
+      view ? view.offsetTop + view.height : innerHeight,
+      dialog.getBoundingClientRect().bottom,
+    )
+    const rect = field.getBoundingClientRect()
+    if (rect.top < top + 8 || rect.bottom > bottom - 8)
+      dialog.scrollTop += (rect.top + rect.bottom - top - bottom) / 2
+  })
+}
+window.addEventListener('resize', revealField)
+window.visualViewport?.addEventListener('resize', revealField)
 dialog.onclick = (e) => {
   const rect = dialog.getBoundingClientRect()
   if (
@@ -58,6 +80,10 @@ dialog.onclick = (e) => {
 }
 dialog.onclose = () => {
   if (dialog.open) return
+  if (dialog.dataset.kind === 'join' && $('#keep-visiting')) {
+    $('#keep-visiting').click()
+    return
+  }
   if (['diary', 'mail', 'porch'].includes(dialog.dataset.kind)) body.replaceChildren()
   notify('')
   if (location.search) history.replaceState(null, '', location.pathname)
@@ -176,8 +202,12 @@ async function refresh() {
     const oldInbox = state?.inbox
     const oldMail = state?.bottles
     const invalidate = state && (state.me !== next.me || (!state.restricted && next.restricted))
+    if (invalidate && previous) noteDrafts.clear()
     state = next
-    if (
+    // A second tab may have completed check-in while the prompt was open.
+    if (dialog.open && dialog.dataset.kind === 'join' && !previous && mine()) {
+      $('#keep-visiting').click()
+    } else if (
       invalidate &&
       ['room', 'mail', 'conduct', 'blocks', 'growth', 'album', 'diary', 'porch'].includes(dialog.dataset.kind)
     ) {
@@ -354,7 +384,7 @@ $('#about').onclick = () => {
     '入住指南',
     `<p>这里是夜猫公寓。点一扇窗，看看邻居还没睡的理由。</p>
     <p><strong>怎么点灯？</strong><br>选「点亮房间」，挑个发型，摆好家具，再留下今晚的心情。页面在前台时自动亮灯，离开或断线后约半分钟内熄灯。也可以自己关灯。</p>
-    <p><strong>谁在楼里？</strong><br>楼下六层是虚构的示例房，不计入在线人数。每位住户可以布置一间房，访客也能敲窗、贴便签。</p>
+    <p><strong>谁在楼里？</strong><br>楼下六层是虚构的示例房，不计入在线人数。可以先串门、看便签。点亮自己的房间后，就能敲窗、贴便签了。</p>
     <p><strong>关于合影</strong><br>每天北京时间凌晨两点留影。公开房间、昵称及心情会存档，便签和私信不进相册。</p>
     <p><strong>深夜漂流瓶</strong><br>入住后可匿名投信、回信、送星星。收到不舒服的内容，可举报或屏蔽。管理员可查看被举报的内容。</p>
     <p><strong>留一盏灯</strong><br>在楼顶留灯、收听午夜电台或看回音。每天早上六点换题。漂流瓶、留灯和电台文字在服务器明文保存，不要填写隐私。两点观察只保留亮灯数与足量的公开心情汇总。</p>
@@ -394,6 +424,39 @@ function updateRoom(room) {
   if (mine) $('#light').innerHTML = icon('light') + (asleep ? '开灯' : '关灯')
   $('#listen').hidden = !music
   $('#listen').innerHTML = icon('note') + (current === music ? '停止播放' : songs[music])
+}
+function invite(id) {
+  const scroll = dialog.scrollTop
+  function back() {
+    if (!find(id)) {
+      if (mine()) visit(state.me)
+      else if (dialog.open) dialog.close()
+      notify('这扇窗暂时无法访问')
+      return
+    }
+    visit(id)
+    dialog.scrollTop = scroll
+  }
+  show(
+    '先给自己留一扇窗吧',
+    `<p>点亮属于你的房间，就可以敲响邻居的窗，留下想说的话，认识今晚还没睡的人。</p>
+    <div class="actions">${action('join-room', 'house', '点亮我的房间', 'gold')}<button id="keep-visiting" type="button">再逛逛</button></div>`,
+    'join',
+  )
+  $('#keep-visiting').onclick = back
+  $('#join-room').onclick = () => startEditor(undefined, undefined, back)
+}
+function interact(id, button, task) {
+  if (!mine()) return invite(id)
+  return run(button, async () => {
+    try {
+      await task()
+    } catch (error) {
+      // The cookie may have expired since the last state poll.
+      if (error.message !== '请先点亮自己的房间') throw error
+      if (button.isConnected && visiting()) invite(id)
+    }
+  })
 }
 function visit(id) {
   const room = find(id)
@@ -441,7 +504,7 @@ function visit(id) {
   } else {
     if (!room.demo) $('#note-heading').append(conduct('room', id, () => visit(id), refresh))
     $('#knock').onclick = (e) =>
-      run(e.currentTarget, async () => {
+      interact(id, e.currentTarget, async () => {
         const { knocks } = await api('knock', { id })
         if (!visiting() || target !== id) return
         find(id).knocks = knocks
@@ -474,14 +537,23 @@ function visit(id) {
     }
   }
   $('#card').onclick = () => album(id)
-  $('#write').onsubmit = (e) => {
+  const write = $('#write')
+  write.noValidate = !mine()
+  write.elements.text.value = noteDrafts.get(id) ?? ''
+  write.oninput = () => {
+    const text = write.elements.text.value
+    if (text) noteDrafts.set(id, text)
+    else noteDrafts.delete(id)
+  }
+  write.onsubmit = (e) => {
     e.preventDefault()
     const form = e.currentTarget
     const input = form.elements.text
     const text = input.value
-    if (!text.trim()) return notify('先写点什么吧')
-    run(form.querySelector('button'), async () => {
+    interact(id, form.querySelector('button'), async () => {
+      if (!text.trim()) return notify('先写点什么吧')
       await api('notes', { id, text })
+      if (noteDrafts.get(id) === text) noteDrafts.delete(id)
       if (!form.isConnected) return
       if (input.value === text) input.value = ''
       await readNotes(id)

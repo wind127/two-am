@@ -455,6 +455,7 @@ function route(path, data, options) {
     case 'POST room':
       return saveRoom(data, time)
     case 'POST knock':
+      check(own, '请先点亮自己的房间')
       return { knocks: ++room(data.id).knocks }
     case 'GET notes': {
       const id = room(Number(query.get('id'))).id
@@ -471,7 +472,8 @@ function route(path, data, options) {
       }
     }
     case 'POST notes':
-      return addNote(room(data.id).id, SELF, own?.name || '夜游客', clean(data.text, 80), time)
+      check(own, '请先点亮自己的房间')
+      return addNote(room(data.id).id, SELF, own.name, clean(data.text, 80), time)
     case 'GET blocks':
       return { blocks: [...blocks.values()] }
     case 'POST block':

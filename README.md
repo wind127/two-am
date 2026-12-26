@@ -84,7 +84,7 @@ When you have unread messages, the roof shows **昨夜回音**. It collects note
 ## Visit a neighbor
 
 1. Your window lights up when you're online and goes dark within about half a minute of moving the page into the background or losing the connection. You can also switch it off yourself.
-2. Copy the link from **我的房间** (My room) and open it in another browser or a private window. Visitors can knock and leave notes without moving in. Both the author and the room owner can remove a note.
+2. Copy the link from **我的房间** (My room) and open it in another browser or a private window. Visitors can explore and read public notes freely. Knocking and posting require a room. After moving in, visitors return to the same neighbor with their unsent draft. Drafts stay in page memory until sent or the page is reloaded. Both the author and the room owner can remove a note.
 3. Choose **随机串门** (Random visit) to prioritize real neighbors with lights on. The 18 fictional rooms on the bottom six floors are left out of the online count. The radio has three original tracks and starts muted.
 4. Choose **全楼合影** (Building photo) to save the current scene as a PNG or pick a date to see the building as it looked at 02:00 Beijing time. Each image covers 20 floors. You can also export a postcard from inside a room.
 

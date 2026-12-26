@@ -48,6 +48,7 @@ function setup(t, start = '2026-12-12T01:59:50+08:00') {
     b: person('b'),
     c: person('c'),
     guest: person('guest'),
+    admin,
     advance: (n) => {
       time += n
     },
@@ -237,16 +238,19 @@ test('blocking a letter prevents reciprocal discovery, old snapshots, inbox sign
   assert.equal(a('snapshot').rooms.length, 3)
 })
 
-test('anonymous note authors can be blocked, and filtered rows never consume the 50 visible slots', (t) => {
-  const { a, b, guest, advance } = setup(t)
+test('legacy anonymous authors can be blocked, and filtered rows never consume the 50 visible slots', (t) => {
+  const { a, b, guest, admin, restart } = setup(t)
   const owner = a('room', profile).id
+  b('room', profile)
   const first = b('notes', { id: owner, text: '这条要保留' })
-  let latest
-  for (let n = 0; n < 51; n++) {
-    advance(3100)
-    latest = guest('notes', { id: owner, text: '这条不显示' })
-  }
-  assert.equal(a('notes?id=' + owner).notes.length, 50)
+  const legacy = admin.prepare('INSERT INTO notes(room,author,name,text,createdAt) VALUES(?,?,?,?,?)')
+  for (let n = 0; n < 51; n++) legacy.run(owner, 'secret-guest', '夜游客', '这条不显示', n)
+  restart()
+  const page = a('notes?id=' + owner).notes
+  assert.equal(page.length, 50)
+  const latest = page[0]
+  assert.equal(latest.name, '夜游客')
+  assert.equal(guest('notes?id=' + owner).notes[0].canDelete, true)
   a('block', { kind: 'note', id: latest.id })
   assert.equal(a('state').inbox, first.id)
   const notes = a('notes?id=' + owner).notes
@@ -254,6 +258,8 @@ test('anonymous note authors can be blocked, and filtered rows never consume the
   assert.equal(notes[0].text, '这条要保留')
   assert.equal(notes[0].canDelete, true)
   assert.equal(notes[0].own, false)
+  rejected(403, () => guest('knock', { id: owner }))
+  guest('room', profile)
   rejected(404, () => guest('knock', { id: owner }))
   a('notes/' + first.id, null, 'DELETE')
   assert.equal(a('state').inbox, 0)

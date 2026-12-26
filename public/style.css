@@ -1052,7 +1052,23 @@ dialog .feedback:not(:empty) {
     font-size: 16px;
   }
 }
+@media (pointer: coarse) {
+  #write input,
+  #roomForm input {
+    font-size: 16px;
+  }
+  #write button,
+  dialog[data-kind='join'] button {
+    min-height: 44px;
+  }
+}
 @media (max-width: 370px) {
+  dialog[data-kind='join'] h2 {
+    font-size: 20px;
+  }
+  dialog[data-kind='join'] .actions button {
+    flex-basis: 100%;
+  }
   .clock span,
   .strip .doing {
     display: none;

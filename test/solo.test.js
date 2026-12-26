@@ -80,20 +80,23 @@ test('virtual days deduplicate visits, rotate weather, unlock gifts and capture 
   assert.equal((await api('portrait?expectedId=21')).days, 7)
 })
 
-test('preview notes support guest authors, paging, safe plain text, owner removal and knock counters', async (t) => {
+test('preview notes require a room and support paging, plain text, removal and knock counters', async (t) => {
   const { api } = await preview(t, false)
+  await assert.rejects(api('knock', { id: 19 }), /请先点亮自己的房间/)
+  await assert.rejects(api('notes', { id: 19, text: '晚安' }), /请先点亮自己的房间/)
+  assert.ok((await api('notes?id=19')).notes.length)
+  await api('room', { name: '七楼' })
   assert.equal((await api('knock', { id: 19 })).knocks, 1)
   const { id } = await api('notes', { id: 19, text: '<span>晚安</span>' })
   const list = await api('notes?id=19')
   assert.equal(list.notes[0].text, '<span>晚安</span>')
-  assert.equal(list.notes[0].name, '夜游客')
+  assert.equal(list.notes[0].name, '七楼')
   assert.ok(list.notes[0].own)
   const older = await api('notes?id=19&before=' + id)
   assert.ok(!older.notes[0].own && !older.notes[0].canDelete)
   await assert.rejects(api('notes/' + older.notes[0].id, null, { method: 'DELETE' }))
   await api('notes/' + id, null, { method: 'DELETE' })
   assert.deepEqual(await api('notes?id=19'), older)
-  await api('room', { name: '七楼' })
   const home = (await api('notes?id=21')).notes[0]
   assert.equal((await api('state')).inbox, home.id)
   assert.ok(home.canDelete)
