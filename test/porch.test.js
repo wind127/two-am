@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { openHouse, RequestError } from '../lib/house.js'
 import { moderate } from '../scripts/moderate.js'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
+import { seeds } from '../scripts/seeds.js'
 
 const profile = {
   name: '窗前的人',

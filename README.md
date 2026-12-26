@@ -33,10 +33,11 @@ Follow “Set up locally” in the README at https://github.com/wind127/two-am t
 3. Open the [local apartment](http://127.0.0.1:3000/) and click **点亮房间** (Light up a room). Press Ctrl+C to stop and run the same command in the same folder to restart. Rooms live in `data/two-am.sqlite`. Your key is a cookie in the original browser. Use a regular window and keep site data intact. With the default settings, run `node scripts/backup.js` in the project directory to make a verified backup. Keep another copy somewhere private.
 4. **Verify the setup.** Use a temporary data directory and a separate browser profile to check moving in, leaving notes and restoring state after a restart. Leave the main instance running. Provide the actual URL, working directory, start and stop commands and backup location. Keep test data out of an existing database.
 
-**Sharing with friends.** Once you have permission to deploy externally and have chosen a host and domain, follow the [multiplayer deployment guide](docs/DEPLOY.md) to configure a persistent single process, private persistent storage, an HTTPS reverse proxy and `PUBLIC_ORIGIN`. You can also pull the prebuilt multi-arch container image (`linux/amd64`, `linux/arm64`) from GHCR:
+**Sharing with friends.** Once you have permission to deploy externally and have chosen a host and domain, follow the [multiplayer deployment guide](docs/DEPLOY.md) to configure a persistent single process, private persistent storage, an HTTPS reverse proxy and `PUBLIC_ORIGIN`. Build from this checkout for a building with only real residents. Earlier images on GHCR may still include sample rooms.
 
 ```sh
-docker run -d --name two-am -p 3000:3000 -v two-am-data:/var/lib/two-am ghcr.io/wind127/two-am:latest
+docker build -t two-am:local .
+docker run -d --name two-am -p 3000:3000 -v two-am-data:/var/lib/two-am two-am:local
 ```
 
 Shared rooms need a server. Static hosting alone can't keep everyone in the same building.
@@ -85,7 +86,7 @@ When you have unread messages, the roof shows **昨夜回音**. It collects note
 
 1. Your window lights up when you're online and goes dark within about half a minute of moving the page into the background or losing the connection. You can also switch it off yourself.
 2. Copy the link from **我的房间** (My room) and open it in another browser or a private window. Visitors can explore and read public notes freely. Knocking and posting require a room. After moving in, visitors return to the same neighbor with their unsent draft. Drafts stay in page memory until sent or the page is reloaded. Both the author and the room owner can remove a note.
-3. Choose **随机串门** (Random visit) to prioritize real neighbors with lights on. The 18 fictional rooms on the bottom six floors are left out of the online count. The radio has three original tracks and starts muted.
+3. New buildings start empty. Choose **随机串门** (Random visit) to meet neighbors whose lights are on. Existing buildings keep their room numbers and history. Legacy sample rooms stay out of the building and group photos. The radio has three original tracks and starts muted.
 4. Choose **全楼合影** (Building photo) to save the current scene as a PNG or pick a date to see the building as it looked at 02:00 Beijing time. Each image covers 20 floors. You can also export a postcard from inside a room.
 
 <p align="center">

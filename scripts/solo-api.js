@@ -1,6 +1,6 @@
 // Single-tab preview. All state belongs to this module instance and disappears on reload.
-// Keep these browser-safe imports relative to public/ when copying into the static build.
-import { seeds } from '../public/seeds.js'
+// The solo build copies the fixtures alongside this module, outside the multiplayer site.
+import { seeds } from './seeds.js'
 import { canPlace } from '../public/rewards.js'
 
 const DAY = 86400000

@@ -82,7 +82,7 @@ export function build(visit) {
       const who = mine ? '我的房间' : room.name
       el.setAttribute(
         'aria-description',
-        `${number(room.id)} 室${mine ? '，' + room.name : room.demo ? '，示例房间' : ''}`
+        `${number(room.id)} 室${mine ? '，' + room.name : ''}`
       )
       el.querySelector('.who').textContent = who
       el.querySelector('.doing').textContent = doing

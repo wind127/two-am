@@ -5,7 +5,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { openHouse } from '../lib/house.js'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
+import { seeds } from '../scripts/seeds.js'
 
 const DAY = 86_400_000
 const profile = {

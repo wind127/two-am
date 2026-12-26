@@ -4,12 +4,11 @@ import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { loadImage } from '@napi-rs/canvas'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
 
 const test = base.extend({
   house: async ({ page }, use) => {
     let now = Date.parse('2026-12-13T01:59:59+08:00')
-    const server = createHouseServer({ database: ':memory:', seeds, now: () => now })
+    const server = createHouseServer({ database: ':memory:', now: () => now })
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
     const url = 'http://127.0.0.1:' + server.address().port
@@ -17,7 +16,7 @@ const test = base.extend({
     const open = async (p) => {
       p.on('pageerror', (e) => errors.push(e.message))
       await p.goto(url)
-      await expect(p.locator('#rooms button').first()).toBeVisible()
+      await expect(p.locator('#stats')).toHaveText(/等你第一个入住|位住户在线/)
     }
     try {
       await open(page)
@@ -78,12 +77,12 @@ test('两位住户 · 领取、调频、感谢、回音已读与双向屏蔽', a
     await expect(b.locator('#report-form')).toContainText('已提交')
     await b.locator('#block').click()
     await expect(b.locator('dialog')).not.toBeVisible()
-    await expect(b.locator('#rooms button')).toHaveCount(19)
+    await expect(b.locator('#rooms button')).toHaveCount(1)
     await b.locator('#porch').click()
     await expect(b.locator('#porch-pick')).toBeVisible()
     await expect(b.locator('.dispatch')).toHaveCount(0)
     await a.reload()
-    await expect(a.locator('#rooms button')).toHaveCount(19)
+    await expect(a.locator('#rooms button')).toHaveCount(1)
     await a.locator('#porch').click()
     await a.locator('[data-page=echo]').click()
     await expect(a.locator('#leave-one')).toBeVisible()
@@ -161,7 +160,7 @@ test('320 像素屋顶夜话 · 键盘切换、长句、回音及四页 WCAG 检
     name: '远处', message: '', theme: 0, layout: 1, activity: 0, avatar: 0, music: 0, pet: 1, decor: 0,
   })
   await post('porch/post', { expectedId: id, night: '2026-12-12', kind: 'lamp', text: 'X'.repeat(80) })
-  await post('notes', { id: 19, text: '记得早点睡。' })
+  await post('notes', { id: 1, text: '记得早点睡。' })
   house.capture()
   await p.locator('#porch-pick').click()
   for (const [tab, ready] of [['lamp', '.dispatch'], ['radio', '#porch-pick'], ['echo', '.echo-line'], ['report', '#observation']]) {

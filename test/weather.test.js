@@ -3,8 +3,19 @@ import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { drawWeather, weatherNames } from '../public/weather.js'
 import { drawRoom } from '../public/room-art.js'
-import { postcard } from '../public/postcard.js'
-import { seeds } from '../public/seeds.js'
+import { photoPages, postcard } from '../public/postcard.js'
+import { seeds } from '../scripts/seeds.js'
+
+test('panoramas keep real floor numbers and paginate only occupied floors', () => {
+  assert.deepEqual(photoPages([]), [])
+  assert.deepEqual(photoPages([{ id: 20 }, { id: 19 }]), [[7]])
+  assert.deepEqual(photoPages([{ id: 1 }, { id: 26 }, { id: 21 }]), [[9, 7, 1]])
+  const rooms = Array.from({ length: 21 }, (_, i) => ({ id: i * 6 + 19 }))
+  const pages = photoPages(rooms)
+  assert.deepEqual(pages[0], [47])
+  assert.equal(pages[1].length, 20)
+  assert.equal(pages[1].at(-1), 7)
+})
 
 function sky(weather, w, h, frame) {
   const ctx = createCanvas(w, h).getContext('2d')
@@ -144,15 +155,16 @@ test('postcards preserve old skies, compose the chosen weather and keep gaps in 
     },
   }
   const data = {
-    rooms: [{ ...seeds[16], id: 20, name: '楼上', decor: 5 }],
+    rooms: [{ ...seeds[16], id: 20, name: '楼上', decor: 5, demo: false }],
     online: 1,
     capturedAt: 1700000000000,
   }
   const legacy = await postcard(data)
   assert.equal(legacy.width, 1344)
-  assert.equal(legacy.height, 2600)
-  assert.equal(labels.filter((s) => s === '窗帘已拉上').length, 20)
+  assert.equal(legacy.height, 824)
+  assert.equal(labels.filter((s) => s === '窗帘已拉上').length, 2)
   assert.ok(labels.includes('702'))
+  assert.ok(!labels.some((s) => s.includes('示例')))
   assert.equal(
     labels.some((s) => s.includes('晴夜')),
     false

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { test } from 'node:test'
-import { seeds } from '../public/seeds.js'
+import { seeds } from '../scripts/seeds.js'
 import { createHouseServer } from '../server.js'
 
 test('500 live rooms with unread notes and thanks: 25 concurrent state reads stay within 500 ms p95', async (t) => {

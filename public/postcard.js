@@ -82,18 +82,24 @@ function plate(ctx, room, x, y) {
   const size = Math.max(27, no.length * 7 + 6)
   rect(ctx, x + 2, y + 3, size, 15, room.lit ? gold : '#8884b1')
   label(ctx, no, x + 2 + size / 2, y + 11, 12, ink, 'center')
-  const end = room.demo ? 128 : 155
+  const end = 155
   label(ctx, room.name, x + size + 7, y + 11, 12, cream, 'left', end - size - 7, true)
-  if (room.demo) label(ctx, '示例', x + 156, y + 11, 10, '#bdb7e7', 'right')
 }
 
-function panorama(ctx, rooms, topFloor, bottomFloor) {
+export function photoPages(rooms) {
+  const floors = [...new Set(rooms.map(r => floor(r.id)))].sort((a, b) => a - b)
+  const pages = []
+  for (let i = 0; i < floors.length; i += 20) pages.push(floors.slice(i, i + 20).reverse())
+  return pages.reverse()
+}
+
+function panorama(ctx, rooms, levels) {
   const byId = new Map(rooms.map(room => [room.id, room]))
   const stride = 148
-  facade(ctx, (topFloor - bottomFloor + 1) * stride)
-  for (let f = topFloor; f >= bottomFloor; f--) {
-    const y = (topFloor - f) * stride
-    if (f < topFloor) {
+  facade(ctx, levels.length * stride)
+  for (const [row, f] of levels.entries()) {
+    const y = row * stride
+    if (row > 0) {
       rect(ctx, 4, y - 3, 528, 5, ink)
       rect(ctx, 5, y - 3, 526, 2, '#625b90')
     }
@@ -144,7 +150,7 @@ function letter(ctx, room) {
   rect(ctx, 48, 370, size, 32, ink)
   label(ctx, no, 48 + size / 2, 387, 22, gold, 'center')
   label(ctx, room.name, 60 + size, 387, 24, ink, 'left', 312 - size)
-  const status = (room.demo ? '示例 · ' : '') + (room.lit ? '亮灯中' : '已熄灯')
+  const status = (room.lit ? '亮灯中' : '已熄灯')
   label(ctx, status, 486, 387, 16, room.lit ? '#17675d' : '#655473', 'right')
   for (let x = 48; x < 486; x += 8) rect(ctx, x, 416, 4, 1, '#cf9d84')
   const lines = messageLines(ctx, room.message || '今晚没有写下心情。')
@@ -161,12 +167,12 @@ export async function postcard({ rooms, online, capturedAt = Date.now(), date, w
   const focus = focusId == null ? null : rooms.find(r => r.id === Number(focusId))
   if (focusId != null && !focus) throw new Error('找不到这间房')
   if (!rooms.length) throw new Error('还没有可合影的房间')
-  const floors = rooms.reduce((n, r) => Math.max(n, floor(r.id)), 0)
-  const pages = Math.ceil(floors / 20)
+  const groups = photoPages(rooms)
+  const pages = groups.length
   if (!focus && (!Number.isInteger(page) || page < 0 || page >= pages)) throw new Error('合影页码无效')
-  const bottom = (pages - page - 1) * 20 + 1
-  const top = Math.min(bottom + 19, floors)
-  const body = focus ? 538 : (top - bottom + 1) * 148
+  const levels = groups[focus ? 0 : page]
+  const top = levels[0], bottom = levels.at(-1)
+  const body = focus ? 538 : levels.length * 148
   const height = 180 + body + 84
   const canvas = document.createElement('canvas')
   canvas.width = width * 2
@@ -193,11 +199,10 @@ export async function postcard({ rooms, online, capturedAt = Date.now(), date, w
   drawRoof(ctx)
   ctx.translate(0, 45)
   if (focus) letter(ctx, focus)
-  else panorama(ctx, rooms, top, bottom)
+  else panorama(ctx, rooms, levels)
   ctx.restore()
 
-  const demos = rooms.filter(r => r.demo).length
-  const stats = '全楼在线 ' + online + ' 人  ·  另有 ' + demos + ' 间示例房'
+  const stats = '全楼在线 ' + online + ' 人'
   const split = pages > 1 && !focus
   const shade = ctx.createLinearGradient(0, height - 75, 0, height)
   shade.addColorStop(0, '#0c102900')

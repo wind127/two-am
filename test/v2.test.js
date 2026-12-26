@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { createHash, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
+import { seeds } from '../scripts/seeds.js'
 import { moderate } from '../scripts/moderate.js'
 import { report } from '../lib/metrics.js'
 
@@ -38,7 +38,7 @@ async function apartment(t, instant, { prepare, metricsEnabled = true } = {}) {
   })
   if (prepare) prepare(keeper)
   async function start() {
-    server = createHouseServer({ database, seeds, metricsEnabled, now: () => time })
+    server = createHouseServer({ database, metricsEnabled, now: () => time })
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
     origin = 'http://127.0.0.1:' + server.address().port
@@ -142,7 +142,7 @@ test('upgrade a v1 database and reuse its original HTTP cookie, notes, counters 
     other = user()
   const first = await me('state')
   assert.equal(first.me, 19)
-  assert.equal(first.rooms.length, seeds.length + 1)
+  assert.equal(first.rooms.length, 1)
   assert.equal(first.online, 0)
   assert.equal(first.rooms.find((r) => r.id === 19).knocks, 8)
   assert.equal((await me('notes?id=19')).notes[0].canDelete, true)
@@ -155,7 +155,7 @@ test('upgrade a v1 database and reuse its original HTTP cookie, notes, counters 
   assert.equal(fresh.me, 19)
   assert.equal(fresh.rooms.find((r) => r.id === 19).name, '旧房新灯')
   assert.equal(fresh.growth.days, 1)
-  assert.deepEqual(await me('snapshot'), old)
+  assert.deepEqual(await me('snapshot'), { ...old, rooms: [old.rooms.at(-1)] })
   assert.equal((await me('notes?id=19')).notes[0].text, '旧日便签')
   assert.equal(stats().residents.n, 0)
   assert.equal((await other('room', profile)).id, 20)
@@ -186,7 +186,7 @@ test('02:00 freezes the shared sky and occupancy, applying current reciprocal bl
     assert.equal(shot.online, ids.length)
     assert.equal(shot.weather, original.weather)
     assert.deepEqual(
-      shot.rooms.filter((r) => !r.demo).map((r) => r.id),
+      shot.rooms.map((r) => r.id),
       ids
     )
   }

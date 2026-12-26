@@ -171,10 +171,8 @@ function shared() {
 }
 function display() {
   const own = mine()
-  const count = state.rooms.filter((r) => r.demo).length
-  const status = count === state.rooms.length ? '等你第一个入住' : `<em>${state.online}</em> 位住户在线`
-  $('#stats').innerHTML = `<span class="bulb">${icon('light')}</span><span>${status}</span>
-    <i class="dot"></i><span>${count} 间示例房</span>`
+  const status = !state.rooms.length ? '等你第一个入住' : `<em>${state.online}</em> 位住户在线`
+  $('#stats').innerHTML = `<span class="bulb">${icon('light')}</span><span>${status}</span>`
   $('#home-label').textContent = own ? '我的房间' : '点亮房间'
   $('#home').classList.toggle('unread', state.inbox > readThrough || state.due > 0)
   $('#due').textContent = state.due ? String(state.due) : ''
@@ -345,9 +343,7 @@ $('#home').onclick = () => {
 }
 function wander() {
   if (!ready()) return
-  let options = state.rooms.filter((r) => r.id !== state.me && r.lit && (!visiting() || r.id !== target))
-  const live = options.filter((r) => !r.demo)
-  if (live.length) options = live
+  const options = state.rooms.filter((r) => r.id !== state.me && r.lit && (!visiting() || r.id !== target))
   if (options.length) visit(options[Math.floor(Math.random() * options.length)].id)
   else notify('暂时没有其他亮着的窗')
 }
@@ -384,7 +380,7 @@ $('#about').onclick = () => {
     '入住指南',
     `<p>这里是夜猫公寓。点一扇窗，看看邻居还没睡的理由。</p>
     <p><strong>怎么点灯？</strong><br>选「点亮房间」，挑个发型，摆好家具，再留下今晚的心情。页面在前台时自动亮灯，离开或断线后约半分钟内熄灯。也可以自己关灯。</p>
-    <p><strong>谁在楼里？</strong><br>楼下六层是虚构的示例房，不计入在线人数。可以先串门、看便签。点亮自己的房间后，就能敲窗、贴便签了。</p>
+    <p><strong>谁在楼里？</strong><br>可以先串门、看便签。点亮自己的房间后，就能敲窗、贴便签了。</p>
     <p><strong>关于合影</strong><br>每天北京时间凌晨两点留影。公开房间、昵称及心情会存档，便签和私信不进相册。</p>
     <p><strong>深夜漂流瓶</strong><br>入住后可匿名投信、回信、送星星。收到不舒服的内容，可举报或屏蔽。管理员可查看被举报的内容。</p>
     <p><strong>留一盏灯</strong><br>在楼顶留灯、收听午夜电台或看回音。每天早上六点换题。漂流瓶、留灯和电台文字在服务器明文保存，不要填写隐私。两点观察只保留亮灯数与足量的公开心情汇总。</p>
@@ -408,7 +404,7 @@ function updateRoom(room) {
   const mine = id === state.me
   $('#title').textContent = number(id) + ' 室 · ' + name
   $('#status').textContent =
-    (room.demo ? '示例房间 · ' : mine ? '我的房间 · ' : '') + (lit ? '正在' + activities[activity] : '已熄灯')
+    (mine ? '我的房间 · ' : '') + (lit ? '正在' + activities[activity] : '已熄灯')
   $('#message').textContent = message || '窗边没有留话。'
   $('#knocks').textContent = '收到 ' + knocks + ' 次敲窗'
   drawRoom($('#scene').getContext('2d'), { ...room, weather: weatherFor(state) }, 0)
@@ -502,7 +498,7 @@ function visit(id) {
         notify(asleep ? '晚安，已关灯' : '灯亮了')
       })
   } else {
-    if (!room.demo) $('#note-heading').append(conduct('room', id, () => visit(id), refresh))
+    $('#note-heading').append(conduct('room', id, () => visit(id), refresh))
     $('#knock').onclick = (e) =>
       interact(id, e.currentTarget, async () => {
         const { knocks } = await api('knock', { id })
@@ -510,13 +506,13 @@ function visit(id) {
         find(id).knocks = knocks
         updateRoom(find(id))
         bump()
-        notify(room.demo ? '咚咚！这是示例房间' : '咚咚，敲过窗了')
+        notify('咚咚，敲过窗了')
       })
     $('#next').onclick = wander
   }
   $('#listen').onclick = () => listen(current === find(id).music ? 0 : find(id).music)
   $('#share').onclick = async () => {
-    const url = location.origin + location.pathname + '?room=' + id + (room.demo ? '' : '&from=room')
+    const url = location.origin + location.pathname + '?room=' + id + '&from=room'
     try {
       await navigator.clipboard.writeText(url)
       shared()
@@ -665,14 +661,14 @@ async function album(id = null) {
     $('#pages').replaceChildren()
     try {
       source = date ? await api('snapshot?date=' + date) : live
-      const { postcard } = await import('./postcard.js')
+      const { postcard, photoPages } = await import('./postcard.js')
       if (token !== serial || !holder.isConnected) return
       const canvas = await postcard(source, id, page)
       if (token !== serial || !holder.isConnected) return
       canvas.setAttribute('aria-label', id ? '房间明信片' : '公寓合影')
       holder.replaceChildren(canvas)
       holder.scrollTop = 0
-      const total = Math.ceil(source.rooms.reduce((max, r) => Math.max(max, r.id), 0) / 60)
+      const total = photoPages(source.rooms).length
       if (!id && total > 1) {
         for (const i of [page - 1, page + 1])
           if (i >= 0 && i < total) {

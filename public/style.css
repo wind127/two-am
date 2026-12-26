@@ -1063,6 +1063,9 @@ dialog .feedback:not(:empty) {
   }
 }
 @media (max-width: 370px) {
+  h1::after {
+    right: -0.5em;
+  }
   dialog[data-kind='join'] h2 {
     font-size: 20px;
   }

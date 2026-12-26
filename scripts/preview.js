@@ -3,7 +3,7 @@
 import { once } from 'node:events'
 import { chromium } from '@playwright/test'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
+import { seeds } from './seeds.js'
 
 const time = Date.parse('2026-12-12T02:00:00+08:00')
 let now = time

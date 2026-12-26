@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { personality, portrait } from '../public/portrait.js'
-import { seeds } from '../public/seeds.js'
+import { seeds } from '../scripts/seeds.js'
 
 const stats = Object.freeze({
   from: '2026-12-06',

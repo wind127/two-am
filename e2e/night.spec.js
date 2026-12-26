@@ -4,18 +4,32 @@ import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { loadImage } from '@napi-rs/canvas'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
+import { seeds } from '../scripts/seeds.js'
 
 // No data shared between tests or projects. Hold the server clock just before
 // 02:00 and step across the boundary without changing the machine clock.
 const test = base.extend({
   house: async ({}, use) => {
     let time = Date.parse('2026-12-10T01:59:59+08:00')
-    const server = createHouseServer({ database: ':memory:', seeds, now: () => time })
+    const server = createHouseServer({ database: ':memory:', now: () => time })
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
     try {
-      await use({ url: 'http://127.0.0.1:' + server.address().port, advance: (ms) => (time += ms) })
+      const url = 'http://127.0.0.1:' + server.address().port
+      // Each request gets an independent owner. Exercise the production
+      // listing rules even in tests that need several occupied floors.
+      async function populate() {
+        for (const profile of seeds) {
+          const response = await fetch(url + '/api/room', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Origin: url },
+            body: JSON.stringify(profile),
+          })
+          expect(response.status).toBe(200)
+          expect((await response.json()).id).toBe(profile.id)
+        }
+      }
+      await use({ url, populate, advance: (ms) => (time += ms) })
     } finally {
       server.close()
       server.closeAllConnections()
@@ -25,10 +39,19 @@ const test = base.extend({
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto(house.url)
-    await expect(page.locator('#rooms button')).toHaveCount(18)
+    await expect(page.locator('#stats')).toHaveText('等你第一个入住')
+    await expect(page.locator('#rooms button')).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
     await use(page)
     expect(errors).toEqual([])
+  },
+  occupied: async ({ start, house }, use) => {
+    await house.populate()
+    await start.reload()
+    await expect(start.locator('#rooms button')).toHaveCount(seeds.length)
+    await expect(start.locator('#stats')).toContainText(seeds.length + ' 位住户在线')
+    await start.evaluate(() => document.fonts.ready)
+    await use(start)
   },
 })
 async function join(page, name = '夜行列车') {
@@ -42,12 +65,28 @@ async function join(page, name = '夜行列车') {
   await expect(page.locator('#title')).toContainText(name)
   await expect(page.locator('#status')).toContainText('听歌')
 }
+test('空楼不显示示例房，首位住户保留一楼门牌和单层合影', async ({ start: p }) => {
+  await p.locator('#about').click()
+  await expect(p.locator('#content')).not.toContainText(/示例房|楼下六层/)
+  await p.locator('#close').click()
+  await p.locator('#random').click()
+  await expect(p.locator('body > .feedback')).toHaveText('暂时没有其他亮着的窗')
+  await p.locator('#photo').click()
+  await expect(p.locator('.poster')).toHaveText('还没有可合影的房间')
+  await expect(p.locator('#download')).toBeDisabled()
+  await p.locator('#close').click()
+  await join(p)
+  await expect(p.locator('#title')).toContainText('101 室')
+  await p.locator('#close').click()
+  await p.locator('#photo').click()
+  await expect(p.locator('.poster canvas')).toHaveAttribute('height', '824')
+})
 test('两位陌生人 · 房间链接、敲窗、便签、熄灯、重亮', async ({ start: owner, browser, house }) => {
   await join(owner)
   const neighbor = await browser.newPage()
   try {
-    await neighbor.goto(house.url + '/?room=19')
-    await expect(neighbor.locator('#title')).toContainText('701 室')
+    await neighbor.goto(house.url + '/?room=1')
+    await expect(neighbor.locator('#title')).toContainText('101 室')
     await expect(neighbor.locator('#message')).toHaveText('我在天台听雨。')
     await expect(neighbor.locator('#edit')).toHaveCount(0)
     await neighbor.locator('#knock').click()
@@ -59,7 +98,7 @@ test('两位陌生人 · 房间链接、敲窗、便签、熄灯、重亮', asyn
     await neighbor.getByRole('button', { name: '点亮我的房间' }).click()
     await neighbor.getByLabel('昵称').fill('向晚')
     await neighbor.locator('#roomForm .gold').click()
-    await expect(neighbor.locator('#title')).toContainText('701 室')
+    await expect(neighbor.locator('#title')).toContainText('101 室')
     await expect(neighbor.locator('#write input')).toHaveValue('今晚路过 <小城> & 明天见')
     await expect(neighbor.locator('#notes')).toContainText('空着')
     await expect(neighbor.locator('#knocks')).toContainText('0 次')
@@ -81,7 +120,7 @@ test('两位陌生人 · 房间链接、敲窗、便签、熄灯、重亮', asyn
     await neighbor.close()
   }
 })
-test('游客草稿只留在对应房间，另一标签页入住也不会代发', async ({ start: p, house }) => {
+test('游客草稿只留在对应房间，另一标签页入住也不会代发', async ({ occupied: p, house }) => {
   await p.locator('#room-1').click()
   await p.locator('#write input').fill('第一扇窗')
   await p.locator('#knock').click()
@@ -106,10 +145,10 @@ test('游客草稿只留在对应房间，另一标签页入住也不会代发',
   await expect(p.locator('#notes')).not.toContainText('第一扇窗')
   await expect(p.locator('#home-label')).toHaveText('我的房间')
 })
-test('装修可回读 · 随机串门、复制入口和键盘返回', async ({ start: p }) => {
+test('装修可回读 · 随机串门、复制入口和键盘返回', async ({ occupied: p }) => {
   await p.locator('#random').focus()
   await p.keyboard.press('Enter')
-  await expect(p.locator('#status')).toContainText('示例房间')
+  await expect(p.locator('#status')).toHaveText(/^正在/)
   const previous = await p.locator('#title').textContent()
   await p.locator('#next').click()
   await expect(p.locator('#title')).not.toHaveText(previous)
@@ -131,7 +170,7 @@ test('装修可回读 · 随机串门、复制入口和键盘返回', async ({ s
   await p.locator('#edit').click()
   await expect(p.locator('select[name=layout]')).toHaveValue('1')
 })
-test('320–1440 像素 · 不溢出，楼层门牌不遮窗，移动端月亮避开标题', async ({ start: p }) => {
+test('320–1440 像素 · 不溢出，楼层门牌不遮窗，移动端月亮避开标题', async ({ occupied: p }) => {
   await join(p)
   await p.locator('#close').click()
   for (const [width, height] of [
@@ -180,7 +219,7 @@ test('320–1440 像素 · 不溢出，楼层门牌不遮窗，移动端月亮�
     expect(report, 'width=' + width).toEqual({ overflow: 0, overlap: false, dock: true, collision: 0 })
   }
 })
-test('当前合影、两点存档及明信片可解码', async ({ start: p, house }) => {
+test('当前合影、两点存档及明信片可解码', async ({ occupied: p, house }) => {
   await join(p)
   async function save(height) {
     const promise = p.waitForEvent('download')
@@ -223,7 +262,7 @@ test('断网失败可见，草稿保留，重试后入住', async ({ start: p })
   await p.locator('#roomForm .gold').click()
   await expect(p.locator('#title')).toContainText('晴天')
 })
-test('电台由用户开启，房间音乐和电台均能停止', async ({ start: p }) => {
+test('电台由用户开启，房间音乐和电台均能停止', async ({ occupied: p }) => {
   await p.locator('#radio').click()
   await expect(p.getByText('停止播放')).toHaveAttribute('aria-pressed', 'true')
   await p.getByText('月球漫步').click()
@@ -262,13 +301,13 @@ test('多标签页编辑冲突 · 旧草稿保留但不覆盖新布置', async (
     await tab.close()
   }
 })
-test('拒绝剪贴板权限时可手动复制准确的直达链接', async ({ start: p, house }) => {
+test('拒绝剪贴板权限时可手动复制准确的直达链接', async ({ occupied: p, house }) => {
   await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await p.locator('#room-16').click()
   await p.locator('#share').click()
-  await expect(p.locator('#fallback')).toHaveValue(house.url + '/?room=16')
+  await expect(p.locator('#fallback')).toHaveValue(house.url + '/?room=16&from=room')
 })
-test('首页、编辑、详情和相册的 WCAG 严重问题为零', async ({ start: p }) => {
+test('首页、编辑、详情和相册的 WCAG 严重问题为零', async ({ occupied: p }) => {
   for (const trigger of [null, '#home', '#room-16', '#photo']) {
     if (trigger) await p.locator(trigger).click()
     if (trigger === '#photo') await expect(p.locator('.poster canvas')).toBeVisible()
@@ -299,7 +338,7 @@ test('漂流瓶 · 无人时投瓶，捞起回信、自动收星、举报屏蔽�
     await sender.locator('.letter-form button').click()
     await expect(sender.locator('.letter')).toContainText('漂流中')
     await receiver.goto(house.url)
-    await expect(receiver.locator('#rooms button')).toHaveCount(19)
+    await expect(receiver.locator('#rooms button')).toHaveCount(1)
     await join(receiver, '云上来客')
     await receiver.locator('#close').click()
     await receiver.locator('#sea').click()
@@ -320,12 +359,12 @@ test('漂流瓶 · 无人时投瓶，捞起回信、自动收星、举报屏蔽�
     await receiver.locator('#report-form [type=submit]').click()
     await expect(receiver.locator('#report-form')).toContainText('等待管理员查看')
     await receiver.locator('#block').click()
-    await expect(receiver.locator('#room-19')).toHaveCount(0)
+    await expect(receiver.locator('#room-1')).toHaveCount(0)
     await expect(sender.locator('.letter')).toHaveCount(0)
     await receiver.locator('#about').click()
     await receiver.locator('#blocks').click()
     await receiver.getByRole('button', { name: '解除屏蔽' }).click()
-    await expect(receiver.locator('#room-19')).toHaveCount(1)
+    await expect(receiver.locator('#room-1')).toHaveCount(1)
     await expect(sender.locator('.answer')).toContainText('晚安')
   } finally {
     await receiver.close()
@@ -420,7 +459,7 @@ test('情绪地图 · 预览不发布，按亮灯和选择实时更新，访客�
   const visitor = await browser.newPage({ reducedMotion: 'reduce' })
   try {
     await visitor.goto(house.url)
-    await expect(visitor.locator('#room-19')).toBeVisible()
+    await expect(visitor.locator('#room-1')).toBeVisible()
     await visitor.locator('#moods').click()
     await visitor.locator('[data-mood=hope]').click()
     await expect(visitor.locator('#meet')).toBeHidden()
@@ -539,6 +578,7 @@ test('窄屏夜记 · 320 像素键盘访问、无横向溢出或 WCAG 严重问
 })
 
 test('慢网 · 访问统计挂起不挡访客看楼，个人接口失败可恢复', async ({ page: p, house }) => {
+  await house.populate()
   let release
   const wait = new Promise((resolve) => {
     release = resolve

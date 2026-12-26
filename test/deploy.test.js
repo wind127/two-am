@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
 import { privatePath } from '../scripts/backup.js'
 
 test('发布配置拒绝错误的站点地址与静态目录中的私有文件', () => {
@@ -13,7 +12,7 @@ test('发布配置拒绝错误的站点地址与静态目录中的私有文件',
     'https://example.test/x',
     'https://example.test/?a=1',
   ]) {
-    assert.throws(() => createHouseServer({ database: ':memory:', seeds, publicOrigin }), /PUBLIC_ORIGIN/)
+    assert.throws(() => createHouseServer({ database: ':memory:', publicOrigin }), /PUBLIC_ORIGIN/)
   }
   assert.throws(() => privatePath('public/archive/data.sqlite'), /public/)
 })
@@ -29,6 +28,8 @@ test('容器清单包含运行入口、审核及备份依赖，仅在本机映�
     assert.ok(allow.split(/\r?\n/).includes('!' + path))
   }
   assert.match(docker, /USER node/)
+  assert.ok(docker.includes('CMD ["node", "server.js"]'))
+  assert.ok(!allow.includes('!scripts/seeds.js'))
   assert.ok(docker.includes('/healthz'))
   assert.ok(compose.includes('127.0.0.1:${TWO_AM_PORT:-3000}:3000'))
   assert.ok(compose.includes('BACKUP_DIR: /var/lib/two-am/db/backups'))
@@ -36,7 +37,7 @@ test('容器清单包含运行入口、审核及备份依赖，仅在本机映�
 
 test('健康端点不颁发身份，HTTPS 配置下空白浏览器可以入住且无法下载私有文件', async (t) => {
   const origin = 'https://night.example.test'
-  const server = createHouseServer({ database: ':memory:', seeds, publicOrigin: origin })
+  const server = createHouseServer({ database: ':memory:', publicOrigin: origin })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => {
@@ -51,6 +52,8 @@ test('健康端点不颁发身份，HTTPS 配置下空白浏览器可以入住�
     '/data/two-am.sqlite',
     '/data/backups/db.sqlite',
     '/scripts/moderate.js',
+    '/scripts/seeds.js',
+    '/seeds.js',
     '/docs/metrics-demo.html',
     '/api/metrics',
     '/api/moderate',
@@ -58,6 +61,7 @@ test('健康端点不颁发身份，HTTPS 配置下空白浏览器可以入住�
     assert.equal((await fetch(url + path)).status, 404, path)
   }
   const first = await fetch(url + '/api/state')
+  assert.deepEqual((await first.json()).rooms, [])
   const key = first.headers.get('set-cookie')
   assert.match(key, /; Secure/)
   const cookie = key.split(';')[0]
@@ -81,7 +85,7 @@ test('健康端点不颁发身份，HTTPS 配置下空白浏览器可以入住�
     })
   assert.equal((await post('http://night.example.test')).status, 403)
   const id = (await (await post(origin)).json()).id
-  assert.equal(id, 19)
-  assert.equal((await fetch(url + '/api/bottles?expectedId=20', { headers: { cookie } })).status, 409)
-  assert.equal((await fetch(url + '/api/bottles?expectedId=19', { headers: { cookie } })).status, 200)
+  assert.equal(id, 1)
+  assert.equal((await fetch(url + '/api/bottles?expectedId=2', { headers: { cookie } })).status, 409)
+  assert.equal((await fetch(url + '/api/bottles?expectedId=1', { headers: { cookie } })).status, 200)
 })

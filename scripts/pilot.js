@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
+import { seeds } from './seeds.js'
 import { report } from '../lib/metrics.js'
 import { backupDatabase, privatePath, restoreBackup, verifyDatabase } from './backup.js'
 
@@ -84,6 +84,7 @@ function legacyResident(database) {
     db.exec(`CREATE TABLE rooms(id INTEGER PRIMARY KEY,owner TEXT UNIQUE,profile TEXT NOT NULL,
       knocks INTEGER NOT NULL DEFAULT 0) STRICT`)
     const { id, demo, lit, knocks, ...profile } = seeds[0]
+    db.prepare('INSERT INTO rooms VALUES(1,NULL,?,0)').run(JSON.stringify(profile))
     db.prepare('INSERT INTO rooms VALUES(?,?,?,?)').run(
       seeds.length + 1,
       owner,
@@ -159,7 +160,6 @@ async function pilot() {
       await close(backend)
       backend = createHouseServer({
         database,
-        seeds,
         now: () => now,
         publicOrigin: origin,
         trustProxy: true,
@@ -218,6 +218,7 @@ async function pilot() {
     assert.match(await newcomer('/'), /夜猫公寓/)
     const first = await old('/api/state')
     assert.equal(first.me, seeds.length + 1)
+    assert.deepEqual(first.rooms.map((room) => room.id), [first.me])
     assert.equal(first.rooms.find((r) => r.id === first.me).knocks, 3)
     assert.equal((await newcomer('/api/state')).me, null)
     for (const visitor of [old, newcomer]) await visitor('/api/event', { event: 'visit' })
@@ -258,6 +259,7 @@ async function pilot() {
     const { report: observed } = await old('/api/observation')
     assert.deepEqual(observed, { date: scene.date, online: 2, counts: null })
     assert.equal(scene.online, 2)
+    assert.deepEqual(scene.rooms.map((room) => room.id), [first.me, me])
     assert.ok(!JSON.stringify(scene).includes(text))
     assert.ok(scene.rooms.every((room) => !('mood' in room)))
     assert.equal(summary(original, now).reply.pending, 1)

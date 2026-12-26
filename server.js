@@ -306,14 +306,12 @@ export function createHouseServer({
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
-  const { seeds } = await import('./public/seeds.js')
   const { HOST = '127.0.0.1', PORT = '3000', DATA_DIR = './data', PUBLIC_ORIGIN, TRUST_PROXY } = process.env
   const dir = privatePath(DATA_DIR)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const database = privatePath(join(dir, 'two-am.sqlite'))
   const server = createHouseServer({
     database,
-    seeds,
     publicOrigin: PUBLIC_ORIGIN,
     trustProxy: TRUST_PROXY === '1',
     metricsEnabled: process.env.METRICS !== '0',

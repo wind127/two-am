@@ -2,11 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
 import { statSync } from 'node:fs'
 
 async function fixture(t) {
-  const server = createHouseServer({ database: ':memory:', seeds })
+  const server = createHouseServer({ database: ':memory:' })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => {

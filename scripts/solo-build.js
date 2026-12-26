@@ -62,9 +62,17 @@ for (const name of readdirSync(src)) {
     )
     code = change(
       code,
-      /const status = count === state\.rooms\.length [^\n]*/,
+      /const status = !state\.rooms\.length [^\n]*/,
       "const status = state.me?'已入住体验房':'邻居均为模拟'"
     )
+    // Only this offline build includes sample rooms. Keep them visibly labelled
+    // and prefer the two simulated neighbors when a visitor wanders.
+    code = change(code, '${status}</span>', '${status}</span><i class="dot"></i><span>${state.rooms.filter(r => r.demo).length} 间示例房</span>')
+    code = change(code, "mine ? '我的房间 · '", "room.demo ? '示例房间 · ' : mine ? '我的房间 · '")
+    code = change(code, "$('#note-heading').append", "if (!room.demo) $('#note-heading').append")
+    code = change(code, "notify('咚咚，敲过窗了')", "notify(room.demo ? '咚咚！这是示例房间' : '咚咚，敲过窗了')")
+    code = change(code, /const options = (state\.rooms\.filter[^\n]+)/,
+      'const candidates = $1\n  const live = candidates.filter(r => !r.demo)\n  const options = live.length ? live : candidates')
     code = change(code, /\$\('#share'\)\.onclick = async [\s\S]*?\n  \$\('#card'\)/, "$('#card')")
     code = change(code, "'已提交，请刷新页面检查房间与 Cookie 设置'", "'请检查当前试住状态'")
     code = change(code, "window.addEventListener('storage'", "window.addEventListener('solo-storage'")
@@ -135,7 +143,8 @@ for (const name of readdirSync(src)) {
     code = change(code, '7 天、30 天或 365 天后，回到原来的浏览器看看。', '封好信后，回楼顶试试快进时间。')
     code = change(code, '卡片会展示', '单人试住。卡片会展示')
   }
-  if (name === 'house.js')
+  if (name === 'house.js') {
+    code = change(code, "'，' + room.name : ''", "'，' + room.name : room.demo ? '，示例房间' : ''")
     code = change(
       code,
       'drawSky(sky.getContext',
@@ -144,6 +153,15 @@ for (const name of readdirSync(src)) {
         "document.querySelector('#stats')"
       )
     )
+  }
+  if (name === 'postcard.js') {
+    code = change(code, 'const end = 155', 'const end = room.demo ? 128 : 155')
+    code = change(code, /  label\(ctx, room\.name, x [^\n]+/,
+      "$&\n  if (room.demo) label(ctx, '示例', x + 156, y + 11, 10, '#bdb7e7', 'right')")
+    code = change(code, 'const status = (room.lit', "const status = (room.demo ? '示例 · ' : '') + (room.lit")
+    code = change(code, "const stats = '全楼在线 ' + online + ' 人'",
+      "const stats = '全楼在线 ' + online + ' 人  ·  另有 ' + rooms.filter(r => r.demo).length + ' 间示例房'")
+  }
   if (/localStorage|sessionStorage|indexedDB|fetch\(['"]\/api|document\.cookie/.test(code))
     throw new Error('试住页面包含持久化或外部 API ' + name)
   writeFileSync(join(dist, name), code)
@@ -152,6 +170,7 @@ writeFileSync(
   join(dist, 'solo-api.js'),
   readFileSync(join(import.meta.dirname, 'solo-api.js'), 'utf8').replaceAll('../public/', './')
 )
+copyFileSync(join(import.meta.dirname, 'seeds.js'), join(dist, 'seeds.js'))
 copyFileSync(join(src, 'night-type.woff2'), join(dist, 'night-type.woff2'))
 copyFileSync(join(root, 'docs', 'OFL.txt'), join(dist, 'OFL.txt'))
 for (const song of [1, 2, 3]) writeFileSync(join(dist, 'radio', song + '.wav'), renderLoop(song))

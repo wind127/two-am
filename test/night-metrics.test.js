@@ -10,7 +10,7 @@ import { openMetrics, report } from '../lib/metrics.js'
 import { demoNight, openNightMetrics, summarizeNight } from '../lib/night-metrics.js'
 import { htmlNight, textNight } from '../scripts/night-metrics.js'
 import { createHouseServer } from '../server.js'
-import { seeds } from '../public/seeds.js'
+import { seeds } from '../scripts/seeds.js'
 
 const hour = 3_600_000
 const day = 24 * hour
