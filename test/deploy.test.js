@@ -20,6 +20,10 @@ test('发布配置拒绝错误的站点地址与静态目录中的私有文件',
 test('容器清单包含运行入口、审核及备份依赖，仅在本机映射端口', () => {
   const file = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
   const docker = file('Dockerfile')
+  // Railway mounts the service volume itself and rejects VOLUME instructions.
+  const railway = file('Dockerfile.railway')
+  assert.doesNotMatch(railway, /^\s*VOLUME\b/im)
+  assert.equal(railway, docker.replace('VOLUME ["/var/lib/two-am"]\n', ''))
   const allow = file('.dockerignore')
   const compose = file('compose.yaml')
   for (const tool of ['backup', 'moderate', 'metrics', 'night-metrics']) {
