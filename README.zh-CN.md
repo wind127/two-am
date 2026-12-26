@@ -4,7 +4,7 @@
 
 [English](README.md) · **简体中文** · **[在线单人试住](https://wind127.github.io/two-am/)** · [看 16 秒短片《留一盏灯》](docs/lights.mp4) · [一键部署](#一键部署) · [看手机版](docs/mobile.png) · [和朋友共用一栋楼](#让朋友一起入住)
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) [![release](https://img.shields.io/badge/release-v4.0.0-3265bc?style=flat-square)](https://github.com/wind127/two-am/releases/tag/v4.0.0) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Docker-3265bc?style=flat-square)
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) [![release](https://img.shields.io/badge/release-v4.0.0-3265bc?style=flat-square)](https://github.com/wind127/two-am/releases/tag/v4.0.0) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Docker-3265bc?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
 
 和朋友的作息总错开？给小群搭一栋像素公寓。睡前去屋顶留一盏灯，写句晚安。接下来七天里，只有一位邻居能读到这句话。明晚回来，看看「昨夜回音」里有没有一句谢谢。
 
