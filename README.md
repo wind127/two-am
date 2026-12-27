@@ -1,12 +1,8 @@
-# Two AM · Who's still awake?
+# Two AM · Who’s still awake?
 
-**You want to say good night without waking anyone up.**
+**English** · [简体中文](README.zh-CN.md) · **[Try a solo stay](https://wind127.github.io/two-am/)** · [Leave a Light On · 16s](docs/lights.mp4) · [Mobile view](docs/mobile.png) · [Quick start](#quick-start) · [Invite friends](#invite-friends-to-move-in)
 
-**English** · [简体中文](README.zh-CN.md) · **[Try solo preview](https://wind127.github.io/two-am/)** · [Watch *Leave a Light On* (16s)](docs/lights.mp4) · [Set up locally](#set-up-locally) · [Mobile preview](docs/mobile.png) · [Invite friends](#invite-friends-to-move-in)
-
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) [![release](https://img.shields.io/badge/release-v4.0.0-3265bc?style=flat-square)](https://github.com/wind127/two-am/releases/tag/v4.0.0) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Docker-3265bc?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
-
-When your friends keep different hours, give your group a little pixel apartment building. Leave a light on the roof before bed and write a goodnight message. Over the next seven days, just one neighbor can pick it up. Come back tomorrow night and see if there's a thank-you waiting in **昨夜回音** (Echoes of Last Night).
+**Want to say good night without waking the group chat?** Give friends on different schedules a pixel apartment building. Leave a message in a rooftop lamp. One neighbor can pick it up within seven days and leave a thank-you for you to find tomorrow.
 
 <p align="center">
   <a href="docs/lights.mp4"><img width="74%" src="docs/apartment.png" alt="A few windows glow on a rainy night. Watch a neighbor pick up a light."></a>
@@ -15,23 +11,25 @@ When your friends keep different hours, give your group a little pixel apartment
 
 The residents, messages, dates and statistics shown here are fictional. [Download the MP4](https://github.com/wind127/two-am/raw/refs/heads/main/docs/lights.mp4) to watch the story offline.
 
-## Set up locally
+## Quick start
 
-**Give this prompt to an assistant on your computer.**
+**One-line setup prompt** for a local AI assistant
 
 ```text
-Follow “Set up locally” in the README at https://github.com/wind127/two-am to run the apartment on this computer long term. Preserve existing data and show me how to open, restart and back it up.
+Run https://github.com/wind127/two-am locally, preserve existing rooms, verify /healthz and give me the URL and backup command.
 ```
 
-1. [Download the project ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip) and put the extracted project files in `Apps/two-am/` under your home directory. Check that `server.js` sits directly in that folder. Use Node.js 22.17 or a later 22.x release. Running the app requires no npm dependencies. For an existing instance, follow the [upgrade instructions](docs/DEPLOY.md) to back up first. Keep the original address and data directory.
-2. On Windows, double-click `start-two-am.cmd`. Alternatively, run the command below in the folder containing `server.js` and keep the terminal open. A local installation listens only on `127.0.0.1`. Run one instance.
+[Try the solo preview](https://wind127.github.io/two-am/) to see the Chinese interface. For a building with multiple residents, use Git and **Node.js 22.17 or later in the 22.x series**. No npm install is needed. [Back up an existing building](docs/DEPLOY.md) before upgrading and keep its data directory and URL.
 
-   ~~~sh
-   node server.js
-   ~~~
+```sh
+git clone --depth 1 https://github.com/wind127/two-am.git
+cd two-am
+node server.js
+```
 
-3. Open the [local apartment](http://127.0.0.1:3000/) and click **点亮房间** (Light up a room). Press Ctrl+C to stop and run the same command in the same folder to restart. Rooms live in `data/two-am.sqlite`. Your key is a cookie in the original browser. Use a regular window and keep site data intact. With the default settings, run `node scripts/backup.js` in the project directory to make a verified backup. Keep another copy somewhere private.
-4. **Verify the setup.** Use a temporary data directory and a separate browser profile to check moving in, leaving notes and restoring state after a restart. Leave the main instance running. Provide the actual URL, working directory, start and stop commands and backup location. Keep test data out of an existing database.
+Open [the local apartment](http://127.0.0.1:3000/) and click **点亮房间** (Light up a room). Look for the pet and lamp choices. If you lack Git, [download the ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip), extract it and run `node server.js` in the folder with that file. Windows users can double-click `start-two-am.cmd`.
+
+Keep one instance running. Press Ctrl+C to stop, then run the same command in the same folder to restart. Rooms live in `data/two-am.sqlite`. Your room key is a cookie, so keep the original browser profile and its site data. Run `node scripts/backup.js` with the default settings to make a verified backup and store a copy privately. Test changes with a separate profile and temporary data directory.
 
 **Sharing with friends.** Once you have permission to deploy externally and have chosen a host and domain, follow the [multiplayer deployment guide](docs/DEPLOY.md) to configure a persistent single process, private persistent storage, an HTTPS reverse proxy and `PUBLIC_ORIGIN`. Build from this checkout for a building with only real residents. Earlier images on GHCR may still include sample rooms.
 

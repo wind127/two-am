@@ -1,12 +1,8 @@
 # 夜猫公寓 · 凌晨两点，还有谁没睡？
 
-**想说句晚安，又怕把朋友吵醒。**
+[English](README.md) · **简体中文** · **[在线单人试住](https://wind127.github.io/two-am/)** · [16 秒短片《留一盏灯》](docs/lights.mp4) · [看手机版](docs/mobile.png) · [快速开始](#快速开始) · [和朋友共用一栋楼](#让朋友一起入住)
 
-[English](README.md) · **简体中文** · **[在线单人试住](https://wind127.github.io/two-am/)** · [看 16 秒短片《留一盏灯》](docs/lights.mp4) · [一键部署](#一键部署) · [看手机版](docs/mobile.png) · [和朋友共用一栋楼](#让朋友一起入住)
-
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) [![demo](https://img.shields.io/badge/demo-Solo%20Preview-2b7a4b?style=flat-square)](https://wind127.github.io/two-am/) [![release](https://img.shields.io/badge/release-v4.0.0-3265bc?style=flat-square)](https://github.com/wind127/two-am/releases/tag/v4.0.0) ![stack](https://img.shields.io/badge/stack-Node.js%20%7C%20Docker-3265bc?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
-
-和朋友的作息总错开？给小群搭一栋像素公寓。睡前去屋顶留一盏灯，写句晚安。接下来七天里，只有一位邻居能读到这句话。明晚回来，看看「昨夜回音」里有没有一句谢谢。
+**想说晚安，又怕吵醒一群人？** 和作息错开的朋友住进同一栋像素公寓。睡前把一句话留在屋顶的灯里，七天内只有一位邻居能接到。明晚回来，看看「昨夜回音」里有没有一句谢谢。
 
 <p align="center">
   <a href="docs/lights.mp4"><img width="74%" src="docs/apartment.png" alt="雨夜里几扇窗还亮着灯，点击查看夜猫公寓的接灯短片"></a>
@@ -15,23 +11,25 @@
 
 图中住户、消息、日期和统计均为演示。[下载 MP4](https://github.com/wind127/two-am/raw/refs/heads/main/docs/lights.mp4) 可在本地观看这个虚构的接灯故事。
 
-## 一键部署
+## 快速开始
 
-**一键部署 Prompt** · 复制给本机 AI 助手
+**一键部署 Prompt**　复制给本机 AI 助手。
 
 ```text
-按 https://github.com/wind127/two-am 的 README.zh-CN.md「一键部署」在本机长期运行公寓，保留数据，交付访问、重启和备份方法。
+在本机运行 https://github.com/wind127/two-am，保留已有房间，验证 /healthz 后给我地址和备份命令。
 ```
 
-1. [下载项目 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip)，将解压出的项目文件放到个人主目录的 `Apps/two-am/`，确保该目录下有 `server.js`。使用 Node.js 22.17 或更新的 22.x 版本，运行时无需安装 npm 依赖。已有实例请先按[升级说明](docs/DEPLOY.md)备份，保留原地址和数据目录。
-2. Windows 可双击 `start-two-am.cmd`。也可在含 `server.js` 的目录运行下列命令，保留终端窗口。本机仅监听 `127.0.0.1`，只运行一个实例。
+[在线试住](https://wind127.github.io/two-am/)适合一个人熟悉玩法。要让多位住户共用一栋楼，准备好 Git 和 **Node.js 22.17 或更新的 22.x 版本**，无需安装 npm 依赖。升级已有公寓前先[备份](docs/DEPLOY.md)，沿用原来的数据目录和地址。
 
-   ~~~sh
-   node server.js
-   ~~~
+```sh
+git clone --depth 1 https://github.com/wind127/two-am.git
+cd two-am
+node server.js
+```
 
-3. 打开 [本机公寓](http://127.0.0.1:3000/)，点「点亮房间」。按 Ctrl+C 停止，重启时从原目录执行同一命令。房间在 `data/two-am.sqlite`，钥匙在原浏览器的 Cookie 里。使用普通窗口，别清除站点数据。默认配置下，在项目目录运行 `node scripts/backup.js` 生成校验过的备份，另存一份到私有位置。
-4. **验收与交付**　用临时数据目录和独立浏览器验证入住、留言与重启恢复，正式实例保留运行。交付实际访问地址、启动目录、启停命令和备份位置，勿向已有数据库写入测试资料。
+打开[本机公寓](http://127.0.0.1:3000/)，点「点亮房间」，看到可选择的灯和宠物就可以入住了。没有 Git 时可[下载项目 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip)，解压后在含 `server.js` 的目录执行 `node server.js`，Windows 也可双击 `start-two-am.cmd`。
+
+只运行一个实例，按 Ctrl+C 停止，重启时回到原目录运行同一命令。房间保存在 `data/two-am.sqlite`，钥匙在原浏览器的 Cookie 里，请保留站点数据。默认配置下用 `node scripts/backup.js` 生成校验过的备份，另存一份到私有位置。测试用临时数据目录和独立浏览器配置。
 
 **给朋友共用**　仅在获得对外部署授权、确定主机和域名后，按[多人部署指南](docs/DEPLOY.md)配置常驻单进程、私有持久卷、HTTPS 反代和 `PUBLIC_ORIGIN`。要部署只展示真实住户的版本，请在当前源码目录构建。GHCR 上较早发布的镜像仍可能包含示例房。
 
