@@ -125,6 +125,19 @@
   margin-top: 12px;
   padding-top: 10px;
 }
+.postbar:lang(en) button {
+  padding-inline: 12px;
+  font: 17px var(--pixel);
+}
+#mood-line:lang(en) span,
+dialog:lang(en) .future-item button,
+dialog:lang(en) #hourly,
+dialog:lang(en) #cancel-mood {
+  flex-shrink: 0;
+}
+.future-item:lang(en) small {
+  text-wrap: balance;
+}
 #print canvas {
   width: min(100%, 44vh);
   margin: auto;

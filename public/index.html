@@ -21,15 +21,23 @@
     <canvas id="sky" aria-hidden="true"></canvas>
     <canvas id="weather-layer" aria-hidden="true"></canvas>
     <header>
-      <a href="#top" id="brand"><img src="cat.svg" alt="" width="36" height="36" />夜猫公寓</a>
+      <a href="#top" id="brand"><img src="cat.svg" alt="" width="36" height="36" /><span data-en="Two AM">夜猫公寓</span></a>
       <div class="tools">
         <div class="clock" title="本地时间"><span data-icon="time"></span><time id="time"></time></div>
         <button id="weather" class="bevel" aria-label="窗外天气" title="窗外天气">
-          <span data-icon="cloud"></span><span id="weather-name">天气</span>
+          <span data-icon="cloud"></span><span id="weather-name" data-en="Weather">天气</span>
         </button>
         <button id="radio" class="bevel" aria-label="夜间电台" title="夜间电台">
           <span data-icon="note"></span><span class="station">夜间电台</span>
         </button>
+        <label class="bevel language">
+          <span id="language-code" aria-hidden="true">中</span>
+          <select id="language" aria-label="语言 / Language">
+            <option value="auto" data-en="Follow browser">跟随浏览器</option>
+            <option value="zh" lang="zh-CN">简体中文</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </label>
         <button class="bevel square" id="about" aria-label="入住指南" title="入住指南">
           <span data-icon="help"></span>
         </button>
@@ -37,30 +45,30 @@
     </header>
     <main id="top">
       <div class="intro">
-        <h1>凌晨两点，还有谁没睡？</h1>
-        <div id="stats"><span>正在寻找亮着的窗…</span></div>
+        <h1 data-en="Who's still awake?">凌晨两点，还有谁没睡？</h1>
+        <div id="stats"><span data-en="Looking for lights…">正在寻找亮着的窗…</span></div>
         <div class="rooftop" role="group" aria-label="屋顶夜话">
-          <button id="porch"><span data-icon="lantern"></span><span id="porch-label">留一盏灯</span><span id="echo-count" hidden></span></button>
-          <button id="moods"><span data-icon="town"></span>情绪地图</button>
-          <button id="portrait"><span data-icon="star"></span>夜猫报告</button>
-          <button id="future"><span data-icon="mail"></span>未来信<span hidden id="due"></span></button>
+          <button id="porch"><span data-icon="lantern"></span><span id="porch-label" data-en="Leave a Light On">留一盏灯</span><span id="echo-count" hidden></span></button>
+          <button id="moods"><span data-icon="town"></span><span data-en="Mood Map">情绪地图</span></button>
+          <button id="portrait"><span data-icon="star"></span><span data-en="Night Owl Report">夜猫报告</span></button>
+          <button id="future"><span data-icon="mail"></span><span data-en="Future Letters">未来信</span><span hidden id="due"></span></button>
         </div>
       </div>
-      <p id="retry" hidden>暂时连不上公寓。<button class="link">重新连接</button></p>
+      <p id="retry" hidden><span data-en="Can’t reach the building. ">暂时连不上公寓。</span><button class="link" data-en="Reconnect">重新连接</button></p>
       <div class="building">
         <canvas width="536" height="45" id="roof" aria-hidden="true"></canvas>
         <div id="rooms" aria-label="公寓房间" role="group"></div>
         <div class="base"></div>
       </div>
-      <button id="toTop" class="plain"><span data-icon="up"></span> 回到天台</button>
+      <button id="toTop" class="plain"><span data-icon="up"></span><span data-en="Back to the Rooftop"> 回到天台</span></button>
     </main>
     <nav aria-label="公寓操作">
-      <button id="random"><span data-icon="dice"></span>随机串门</button>
-      <button id="sea"><span data-icon="bottle"></span>漂流瓶<span id="unread" hidden></span></button>
+      <button id="random"><span data-icon="dice"></span><span data-en="Visit">随机串门</span></button>
+      <button id="sea"><span data-icon="bottle"></span><span data-en="Bottles">漂流瓶</span><span id="unread" hidden></span></button>
       <button id="home" class="gold">
-        <span data-icon="house"></span><span id="home-label">点亮房间</span>
+        <span data-icon="house"></span><span id="home-label" data-en="Light Up My Room">点亮房间</span>
       </button>
-      <button id="photo"><span data-icon="photo"></span>全楼合影</button>
+      <button id="photo"><span data-icon="photo"></span><span data-en="Group Photo">全楼合影</span></button>
     </nav>
     <dialog aria-labelledby="title" id="dialog">
       <div class="bar">
@@ -71,6 +79,6 @@
       <div class="feedback" role="status"></div>
     </dialog>
     <div class="feedback" role="status"></div>
-    <noscript>夜猫公寓需要 JavaScript 才能绘制房间和访问邻居。</noscript>
+    <noscript>夜猫公寓需要 JavaScript 才能绘制房间和访问邻居。 Two AM requires JavaScript to display rooms and visit neighbors.</noscript>
   </body>
 </html>

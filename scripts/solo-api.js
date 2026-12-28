@@ -2,6 +2,37 @@
 // The solo build copies the fixtures alongside this module, outside the multiplayer site.
 import { seeds } from './seeds.js'
 import { canPlace } from '../public/rewards.js'
+import { t, isEnglish } from '../public/i18n.js'
+import { localizeError } from '../public/errors.js'
+
+// Only localize fictional residents. A visitor's own words always pass through unmodified.
+const sampleRooms = [
+  ['Night Pilot', 'Tomorrow can wait until sunrise.'],
+  ['Due South', 'Learning a song with just four chords.'],
+  ['Finch', 'I drew a penguin who’s never seen snow.'],
+  ['Thursday', 'Two new leaves on the mint by the window.'],
+  ['Cloud', 'I saved half the bed for the cat.'],
+  ['Paperclip', 'I want a weather forecast just for sunsets.'],
+  ['Cream Soda', 'I miss the bakery on my way home from school.'],
+  ['Hibernating', 'Three more pages to go.'],
+  ['Mint Soda', 'This next song is for my friend upstairs.'],
+  ['Clementine', 'I sketched everyone I met today.'],
+  ['Sheep', 'The moon looks like a little boat tonight.'],
+  ['Sea Salt', 'One last letter, then bed.'],
+  ['Grain', 'I want to paint tonight’s clouds.'],
+  ['Peach Tea', 'I made tea and forgot to drink it.'],
+  ['Half Moon', 'My cat is waiting for the first train, too.'],
+  ['Lantern', 'One more line of code. Really.'],
+  ['Curly', 'The B-side is better than the A-side.'],
+  ['Blue Whale', 'I found an old ticket in a borrowed book.'],
+  ['Isle (demo)', 'The moon is out. I’ll keep drawing a little longer.'],
+  ['Glow (demo)', 'Tomorrow I’ll take the first bus to the sea.'],
+]
+function sampleRoom(room) {
+  if (!isEnglish() || (!room.demo && !room.fictional)) return room
+  const [name, message] = sampleRooms[room.id - 1]
+  return { ...room, name, message }
+}
 
 const DAY = 86400000
 const ZONE = 8 * 3600000
@@ -55,7 +86,7 @@ const allowedNote = (note) => present('note', note.id) && visible(note.author) &
 const ok = () => ({ ok: true })
 const growth = () => (own ? { days: visits.size, lastDay: [...visits].at(-1) } : null)
 function check(valid, message = '试住操作无效') {
-  if (!valid) throw new Error(message)
+  if (!valid) throw new Error(localizeError(message), { cause: message })
 }
 function clean(value, max, empty = false, multiline = false) {
   check(typeof value === 'string')
@@ -76,7 +107,7 @@ function sky(ms) {
   }
 }
 function scene(source) {
-  const shown = source.filter((r) => visible(r.id))
+  const shown = source.filter((r) => visible(r.id)).map(sampleRoom)
   return { rooms: shown, online: shown.filter((r) => r.lit && !r.demo).length }
 }
 function room(id) {
@@ -90,8 +121,8 @@ function addNote(room, author, name, text, createdAt) {
   if (room === SELF && author !== SELF) echo('note', id, author, createdAt)
   return { id }
 }
-addNote(19, 20, visitors[1].name, '示例便签 · 好喜欢你窗台上的兔子。', now())
-addNote(20, 19, visitors[0].name, '示例便签 · 记得给明天留一点时间。', now())
+addNote(19, 20, visitors[1].name, ['示例便签 · 好喜欢你窗台上的兔子。', 'Sample note · I love that bunny on your windowsill.'], now())
+addNote(20, 19, visitors[0].name, ['示例便签 · 记得给明天留一点时间。', 'Sample note · Save a little time for tomorrow.'], now())
 
 function received(peer, text, createdAt) {
   const id = ++sequence
@@ -99,7 +130,7 @@ function received(peer, text, createdAt) {
   bottles.unshift({
     id,
     peer,
-    text: '【示例来信】' + text,
+    text,
     createdAt,
     incoming: true,
     unread: true,
@@ -125,8 +156,8 @@ function saveRoom(data, time) {
     visits.add(date(time))
     const neighbor = visitors.find((r) => visible(r.id))
     if (neighbor) {
-      received(neighbor.id, '今晚的云像一封没封口的信。你那里能看见月亮吗？', time)
-      addNote(SELF, neighbor.id, neighbor.name, '示例便签 · 欢迎搬到七楼。', time)
+      received(neighbor.id, ['今晚的云像一封没封口的信。你那里能看见月亮吗？', 'Tonight’s clouds look like an unsealed letter. Can you see the moon?'], time)
+      addNote(SELF, neighbor.id, neighbor.name, ['示例便签 · 欢迎搬到七楼。', 'Sample note · Welcome to the seventh floor!'], time)
     }
   }
   return { id: SELF }
@@ -157,12 +188,17 @@ export function advanceDay() {
 // server never imports the adapter. Every returned note and poster is labelled.
 const nights = new Map()
 const echoes = []
-const broadcasts = [
+const broadcasts = () => t([
   ['最近一次抬头看天，是什么时候？', '下班时，晚霞挂在高架桥上。', '雨刚停，河面上有两个月亮。'],
   ['今天遇见了什么小小的好事？', '楼下的小猫愿意让我摸摸头了。', '巷口的桂花开了。'],
   ['如果现在有一班夜车，你想去哪儿？', '去山顶等一场日出。', '去海边，看渡轮回港。'],
   ['哪种声音让你觉得安心？', '窗台上很轻很轻的雨声。', '洗衣机停止后，屋里传来的呼噜声。'],
-]
+], [
+  ['When did you last look up at the sky?', 'At sunset, on my way home from work.', 'Just after the rain, with two moons on the river.'],
+  ['What little thing went right today?', 'The cat downstairs let me pet her.', 'The sweet olive trees on the corner are blooming.'],
+  ['Where would you take a night train?', 'To the mountaintop to wait for sunrise.', 'To the coast to watch the ferries come home.'],
+  ['What sound puts you at ease?', 'Soft rain on the windowsill.', 'A little snore after the washing machine stops.'],
+])
 const nightOf = (time) => date(time - 6 * 3_600_000)
 function echo(kind, target, peer, createdAt) {
   echoes.unshift({ id: ++sequence, peer, kind, target, createdAt, read: false })
@@ -178,8 +214,9 @@ function inbox() {
 
 function porch(path, data, time, expected) {
   const night = nightOf(time)
-  const index = Math.floor(Date.parse(night) / DAY) % broadcasts.length
-  const [topic, ...answers] = broadcasts[index]
+  const shows = broadcasts()
+  const index = Math.floor(Date.parse(night) / DAY) % shows.length
+  const [topic, ...answers] = shows[index]
   const empty = { night, topic, mine: { lamp: null, radio: null }, lamp: null, radio: null, echoes: [], unread: 0 }
   if (path === 'porch' && expected === null) return empty
   check(own && String(expected) === String(SELF), '请先点亮自己的房间')
@@ -190,15 +227,21 @@ function porch(path, data, time, expected) {
       // Both neighbors can appear on the radio, but the visitor can pick only one lamp.
       pool: visitors.flatMap(({ id: peer }, i) => ['lamp', 'radio'].map((kind) => ({
         id: ++sequence, peer, kind, thanked: false,
-        text: kind === 'radio' ? '【示例投稿】' + answers[i] :
-          '【示例留灯】' + (i ? '楼梯口留了灯，慢慢上楼。' : '晚归的人，给你留了窗边的位置。'),
+        sample: i,
       }))),
     })
   }
   const { mine, picks, pool } = nights.get(night)
   const allowed = (post) => post && visible(post.peer) && present(post.kind, post.id)
-  const shown = (post) => allowed(post)
-    ? { id: post.id, text: post.text, thanked: post.thanked } : null
+  function shown(post) {
+    if (!allowed(post)) return null
+    const text = post.kind === 'radio'
+      ? t('【示例投稿】', 'Sample broadcast · ') + answers[post.sample]
+      : t('【示例留灯】', 'Sample light · ') + (post.sample
+        ? t('楼梯口留了灯，慢慢上楼。', 'I left the light on by the stairs. Take your time.')
+        : t('晚归的人，给你留了窗边的位置。', 'Home late? I saved you a seat by the window.'))
+    return { id: post.id, text, thanked: post.thanked }
+  }
   if (path !== 'porch') {
     check(data.night === night, '早上六点已换夜，请重新打开')
     const { kind } = data
@@ -333,7 +376,12 @@ function mail(method, path, data, time) {
         .filter((b) => b.incoming === incoming)
         .sort((a, b) => Number(b.unread) - Number(a.unread))
         .slice(0, 50)
-        .map(({ peer, incoming, ...item }) => ({ ...item, version: version(item) }))
+        .map(({ peer, incoming, ...item }) => ({
+          ...item,
+          text: incoming ? t('【示例来信】', 'Sample bottle · ') + t(...item.text) : item.text,
+          reply: !incoming && item.reply ? t(...item.reply) : item.reply,
+          version: version(item),
+        }))
     return { received: list(true), sent: list(false), unread: unread() }
   }
   const peer = visitors.find((r) => visible(r.id))?.id ?? null
@@ -354,7 +402,7 @@ function mail(method, path, data, time) {
       delivered,
       unread: delivered,
       starred: delivered,
-      reply: delivered ? '【示例回信】你的瓶子停在了灯塔下面。送你一颗星，晚安。' : null,
+      reply: delivered ? ['【示例回信】你的瓶子停在了灯塔下面。送你一颗星，晚安。', 'Sample reply · Your bottle landed by the lighthouse. Here’s a star. Sleep well!'] : null,
     })
     if (delivered) {
       echo('reply', id, peer, time)
@@ -366,7 +414,7 @@ function mail(method, path, data, time) {
     const other = [...visitors].reverse().find((r) => visible(r.id))
     if (!other || picked.has(day)) return { id: null }
     picked.add(day)
-    return received(other.id, '明早想去看海。把第一声浪花也留给你。', time)
+    return received(other.id, ['明早想去看海。把第一声浪花也留给你。', 'I’m going to the sea tomorrow. I’ll save the sound of the first wave for you.'], time)
   }
   if (path === 'bottles/read') {
     for (const b of visibleMail) {
@@ -404,7 +452,7 @@ function moderate(path, { kind, id }, time) {
   )
   if (path === 'report') {
     hidden.add(kind + '/' + id)
-    return { ok: true, local: true, message: '仅在本页隐藏，未提交举报' }
+    return { ok: true, local: true, message: t('仅在本页隐藏，未提交举报', 'Hidden on this page only. No report was sent.') }
   }
   const stamp = new Date(time + ZONE).toISOString().slice(5, 16).replace('T', ' ')
   blocks.set(peer, { id: peer, label: names[kind] + ' · ' + stamp })
@@ -464,8 +512,10 @@ function route(path, data, options) {
         notes: notes
           .filter((n) => n.room === id && n.id < before && allowedNote(n))
           .slice(0, 50)
-          .map(({ author, room, ...n }) => ({
+          .map(({ author, room: roomId, ...n }) => ({
             ...n,
+            name: author === SELF ? n.name : sampleRoom(room(author)).name,
+            text: author === SELF ? n.text : t(...n.text),
             own: author === SELF,
             canDelete: author === SELF || id === SELF,
           })),
@@ -514,7 +564,7 @@ function route(path, data, options) {
     case 'POST bottles/star':
       return mail(method, key, data, time)
     default:
-      throw new Error('单人试住不支持此操作')
+      throw new Error(localizeError('单人试住不支持此操作'))
   }
 }
 

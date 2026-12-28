@@ -84,6 +84,16 @@
   margin: 0 0 6px;
   color: var(--mint);
 }
+:lang(en) #porch-view .field {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+:lang(en) .dispatch .field span {
+  flex: 1 1 155px;
+}
+:lang(en) #porch-post button {
+  margin-left: auto;
+}
 .dispatch blockquote,
 .my-line p {
   margin: 0 0 4px;
@@ -165,6 +175,9 @@
   }
 }
 @media (max-width: 385px) {
+  dialog[data-kind='porch']:lang(en) h2 {
+    font-size: 20px;
+  }
   .rooftop button {
     padding: 0 6px;
   }

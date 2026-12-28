@@ -45,7 +45,7 @@ async function publish(p, text) {
 }
 
 test('两位住户 · 领取、调频、感谢、回音已读与双向屏蔽', async ({ page: a, house, browser }) => {
-  const b = await browser.newPage()
+  const b = await browser.newPage({ locale: 'zh-CN' })
   try {
     await enroll(a, '台阶上的人')
     await publish(a, '夜路上有一盏 <灯> & 一只猫。')

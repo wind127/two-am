@@ -2,13 +2,14 @@ import { drawRoof } from './roof.js'
 import { drawRoom } from './room-art.js'
 import { drawSky } from './sky.js'
 import { drawWeather, weatherNames } from './weather.js'
+import { isEnglish, isSolo, locale, t } from './i18n.js'
 
 // The high-resolution canvas is always an integer multiple of the sprite grid.
 const width = 672
 const left = (width - 536) / 2
 const ink = '#151532', wall = '#383764', edge = '#847cb0'
 const cream = '#fff3d4', gold = '#ffce76', mint = '#78efd0'
-const font = '"PingFang SC", "Microsoft YaHei", sans-serif'
+const font = () => isEnglish() ? 'system-ui, sans-serif' : '"PingFang SC", "Microsoft YaHei", sans-serif'
 const floor = id => Math.ceil(id / 3)
 const address = id => String(floor(id) * 100 + (id - 1) % 3 + 1)
 
@@ -19,7 +20,7 @@ function rect(ctx, x, y, w, h, color) {
 
 function label(ctx, text, x, y, size, color, align = 'left', max = width, system = false) {
   ctx.fillStyle = color
-  ctx.font = size + 'px ' + (system ? font : 'Pixel, ' + font)
+  ctx.font = size + 'px ' + (system ? '' : 'Pixel, ') + font()
   ctx.textAlign = align
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x, y, max)
@@ -37,8 +38,8 @@ function masthead(ctx, subtitle) {
     rect(ctx, x + (dir < 0 ? -144 : 96), 33, 48, 1, edge)
     star(ctx, x + 85 * dir, 33, gold)
   }
-  label(ctx, subtitle, x, 34, 14, gold, 'center')
-  const title = '凌晨两点，还有谁没睡？'
+  label(ctx, subtitle, x, 34, 14, gold, 'center', 150)
+  const title = t('凌晨两点，还有谁没睡？', "Who's still awake?")
   label(ctx, title, x, 79, 32, '#774467', 'center')
   label(ctx, title, x, 75, 32, cream, 'center')
 }
@@ -75,15 +76,16 @@ function facade(ctx, height) {
 function plate(ctx, room, x, y) {
   rect(ctx, x - 2, y, 164, 21, '#242344')
   if (!room) {
-    label(ctx, '窗帘已拉上', x + 80, y + 11, 12, '#beb6ec', 'center')
+    label(ctx, t('窗帘已拉上', 'Curtains closed'), x + 80, y + 11, 12, '#beb6ec', 'center')
     return
   }
   const no = address(room.id)
   const size = Math.max(27, no.length * 7 + 6)
   rect(ctx, x + 2, y + 3, size, 15, room.lit ? gold : '#8884b1')
   label(ctx, no, x + 2 + size / 2, y + 11, 12, ink, 'center')
-  const end = 155
+  const end = room.demo ? 128 : 155
   label(ctx, room.name, x + size + 7, y + 11, 12, cream, 'left', end - size - 7, true)
+  if (room.demo) label(ctx, t('示例', 'Demo'), x + 156, y + 11, 10, '#bdb7e7', 'right', 25)
 }
 
 export function photoPages(rooms) {
@@ -115,16 +117,19 @@ function panorama(ctx, rooms, levels) {
 function messageLines(ctx, message) {
   // Wrap at grapheme boundaries, keeping joined emoji and Chinese punctuation together.
   const units = Intl.Segmenter
-    ? Array.from(new Intl.Segmenter('zh', { granularity: 'grapheme' }).segment(message), s => s.segment)
+    ? Array.from(new Intl.Segmenter(locale(), { granularity: 'grapheme' }).segment(message), s => s.segment)
     : [...message]
   const lines = []
   let line = ''
-  ctx.font = '20px ' + font
+  ctx.font = '20px ' + font()
   for (const c of units) {
-    const limit = /^[。，、！？：；”」』）…]/u.test(c) ? 454 : 434
+    const limit = /^[。，、！？：；”」』）….,!?:;]/u.test(c) ? 454 : 434
     if (line && ctx.measureText(line + c).width > limit) {
-      lines.push(line)
-      line = ''
+      // Prefer a word boundary for English, but still fit long unbroken text.
+      const space = line.lastIndexOf(' ')
+      const split = space > 0 && /[a-z]$/i.test(line) && /^[a-z]/i.test(c)
+      lines.push(split ? line.slice(0, space) : line)
+      line = split ? line.slice(space + 1) : ''
     }
     line += c
   }
@@ -150,10 +155,11 @@ function letter(ctx, room) {
   rect(ctx, 48, 370, size, 32, ink)
   label(ctx, no, 48 + size / 2, 387, 22, gold, 'center')
   label(ctx, room.name, 60 + size, 387, 24, ink, 'left', 312 - size)
-  const status = (room.lit ? '亮灯中' : '已熄灯')
-  label(ctx, status, 486, 387, 16, room.lit ? '#17675d' : '#655473', 'right')
+  const status = (room.demo ? t('示例 · ', 'Demo · ') : '') +
+    (room.lit ? t('亮灯中', 'Light on') : t('已熄灯', 'Light off'))
+  label(ctx, status, 486, 387, 16, room.lit ? '#17675d' : '#655473', 'right', 106)
   for (let x = 48; x < 486; x += 8) rect(ctx, x, 416, 4, 1, '#cf9d84')
-  const lines = messageLines(ctx, room.message || '今晚没有写下心情。')
+  const lines = messageLines(ctx, room.message || t('今晚没有写下心情。', 'No mood shared tonight.'))
   const leading = Math.min(27, 84 / lines.length)
   lines.forEach((s, i) => label(ctx, s, 48, 465 + (i - (lines.length - 1) / 2) * leading,
     Math.min(20, leading - 3), room.message ? '#392745' : '#776373', 'left', 438, true))
@@ -165,11 +171,12 @@ export async function postcard({ rooms, online, capturedAt = Date.now(), date, w
   const knownWeather = Object.hasOwn(weatherNames, weather)
   if (knownWeather) rooms = rooms.map(room => ({ ...room, weather }))
   const focus = focusId == null ? null : rooms.find(r => r.id === Number(focusId))
-  if (focusId != null && !focus) throw new Error('找不到这间房')
-  if (!rooms.length) throw new Error('还没有可合影的房间')
+  if (focusId != null && !focus) throw new Error(t('找不到这间房', 'Room not found.'))
+  if (!rooms.length) throw new Error(t('还没有可合影的房间', 'No rooms to photograph yet.'))
   const groups = photoPages(rooms)
   const pages = groups.length
-  if (!focus && (!Number.isInteger(page) || page < 0 || page >= pages)) throw new Error('合影页码无效')
+  if (!focus && (!Number.isInteger(page) || page < 0 || page >= pages))
+    throw new Error(t('合影页码无效', 'Invalid photo page.'))
   const levels = groups[focus ? 0 : page]
   const top = levels[0], bottom = levels.at(-1)
   const body = focus ? 538 : levels.length * 148
@@ -180,7 +187,7 @@ export async function postcard({ rooms, online, capturedAt = Date.now(), date, w
   const ctx = canvas.getContext('2d')
   ctx.scale(2, 2)
   ctx.imageSmoothingEnabled = false
-  await document.fonts.load('16px Pixel', '夜猫公寓').catch(() => {})
+  await document.fonts.load('16px Pixel', t('夜猫公寓', 'Two AM')).catch(() => {})
 
   // Keep the moon above the parapet, even on a twenty-storey panorama.
   const offset = Math.max(0, Math.round((height * .17 - 102) / .83))
@@ -189,10 +196,14 @@ export async function postcard({ rooms, online, capturedAt = Date.now(), date, w
   drawSky(ctx, width, height + offset)
   ctx.restore()
   if (knownWeather) drawWeather(ctx, width, height, weather, 0)
-  masthead(ctx, '夜猫公寓 · ' + (focus ? '明信片' : date ? '两点留影' : '全楼合影'))
+  const heading = focus ? t('明信片', 'Room Postcard') : date ? t('两点留影', '2 AM Photo') : t('全楼合影', 'Group Photo')
+  masthead(ctx, t('夜猫公寓 · ', 'Two AM · ') + heading)
   const time = new Date(capturedAt + 8 * 60 * 60 * 1000).toISOString()
   const skyLabel = knownWeather ? '  ·  ' + weatherNames[weather] : ''
-  const stamp = (date || time.slice(0, 10)).replaceAll('-', '.') + '  ' + time.slice(11, 16) + '  北京时间' + skyLabel
+  const day = date || time.slice(0, 10)
+  const stamp = (isEnglish()
+    ? new Date(day + 'T' + time.slice(11)).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + '  Beijing time'
+    : day.replaceAll('-', '.') + '  ' + time.slice(11, 16) + '  北京时间') + skyLabel
   label(ctx, stamp, width / 2, 116, 14, '#d3d0ff', 'center')
   ctx.save()
   ctx.translate(left, 135)
@@ -202,7 +213,9 @@ export async function postcard({ rooms, online, capturedAt = Date.now(), date, w
   else panorama(ctx, rooms, levels)
   ctx.restore()
 
-  const stats = '全楼在线 ' + online + ' 人'
+  const demos = isSolo() ? rooms.filter(r => r.demo).length : 0
+  const stats = t('全楼在线 ' + online + ' 人', online + ' online') +
+    (demos ? t('  ·  另有 ' + demos + ' 间示例房', '  ·  ' + demos + ' demo rooms') : '')
   const split = pages > 1 && !focus
   const shade = ctx.createLinearGradient(0, height - 75, 0, height)
   shade.addColorStop(0, '#0c102900')
@@ -211,7 +224,7 @@ export async function postcard({ rooms, online, capturedAt = Date.now(), date, w
   label(ctx, stats, width / 2, height - (split ? 48 : 38), 16, mint, 'center')
   if (split) {
     const span = top === bottom ? top : bottom + '–' + top
-    label(ctx, '第 ' + span + ' 层    ·    ' + (page + 1) + ' / ' + pages,
+    label(ctx, t('第 ' + span + ' 层', (top === bottom ? 'Floor ' : 'Floors ') + span) + '    ·    ' + (page + 1) + ' / ' + pages,
       width / 2, height - 22, 14, cream, 'center')
   }
   return canvas

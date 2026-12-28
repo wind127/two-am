@@ -19,7 +19,7 @@ The residents, messages, dates and statistics shown here are fictional. [Downloa
 Run https://github.com/wind127/two-am locally, preserve existing rooms, verify /healthz and give me the URL and backup command.
 ```
 
-[Try the solo preview](https://wind127.github.io/two-am/) to see the Chinese interface. For a building with multiple residents, use Git and **Node.js 22.17 or later in the 22.x series**. No npm install is needed. [Back up an existing building](docs/DEPLOY.md) before upgrading and keep its data directory and URL.
+[Try the solo preview](https://wind127.github.io/two-am/) to explore the building on your own. For a building with multiple residents, use Git and **Node.js 22.17 or later in the 22.x series**. No npm install is needed. [Back up an existing building](docs/DEPLOY.md) before upgrading and keep its data directory and URL.
 
 ```sh
 git clone --depth 1 https://github.com/wind127/two-am.git
@@ -27,9 +27,11 @@ cd two-am
 node server.js
 ```
 
-Open [the local apartment](http://127.0.0.1:3000/) and click **点亮房间** (Light up a room). Look for the pet and lamp choices. If you lack Git, [download the ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip), extract it and run `node server.js` in the folder with that file. Windows users can double-click `start-two-am.cmd`.
+Open [the local apartment](http://127.0.0.1:3000/) and click **Light Up My Room**. Look for the pet and lamp choices. If you lack Git, [download the ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip), extract it and run `node server.js` in the folder with that file. Windows users can double-click `start-two-am.cmd`.
 
 Keep one instance running. Press Ctrl+C to stop, then run the same command in the same folder to restart. Rooms live in `data/two-am.sqlite`. Your room key is a cookie, so keep the original browser profile and its site data. Run `node scripts/backup.js` with the default settings to make a verified backup and store a copy privately. Test changes with a separate profile and temporary data directory.
+
+**Interface language.** Two AM uses the first Chinese or English entry in your browser’s language list. It displays Simplified Chinese for any Chinese variant and defaults to English if neither is listed. Use **中 / EN** at the top right to choose a language or **Follow browser**. The multiplayer app remembers your choice in this browser. Solo Preview keeps it in the URL fragment. Your notes and messages stay in their original language.
 
 **Sharing with friends.** Once you have permission to deploy externally and have chosen a host and domain, follow the [multiplayer deployment guide](docs/DEPLOY.md) to configure a persistent single process, private persistent storage, an HTTPS reverse proxy and `PUBLIC_ORIGIN`. Build from this checkout for a building with only real residents. Earlier images on GHCR may still include sample rooms.
 
@@ -44,17 +46,17 @@ Shared rooms need a server. Static hosting alone can't keep everyone in the same
 
 Play two neighbors using two browser windows.
 
-1. In a regular window, click **点亮房间**, choose a lamp and adopt a pet. Close the room panel, go to the roof and choose **留一盏灯** (Leave a light) to write a goodnight message. Tap **把灯留下** to leave it on the roof.
-2. Open the same URL in a private window, move into another room and tap **接一盏灯** (Pick up a light), then **说声谢谢** (Say thanks). Two regular tabs usually share one identity.
-3. Back in the first window, refresh and click **昨夜回音**. If someone else was waiting, the building delivers older lights first.
+1. In a regular window, click **Light Up My Room**, choose a lamp and adopt a pet. Close the room panel, go to the roof and choose **Leave a Light On** to write a goodnight message. Tap **Leave a Light** to leave it on the roof.
+2. Open the same URL in a private window, move into another room and tap **Pick Up a Light**, then **Say Thanks**. Two regular tabs usually share one identity.
+3. Back in the first window, refresh and click **Last Night’s Echoes**. If someone else was waiting, the building delivers older lights first.
 
 Even a trial stay saves rooms and interactions locally in `data/` so you can continue after a restart. Use fictional details. Node 22 may print an experimental SQLite warning.
 
 ## Your light stays on after you leave
 
-Each night, a resident can leave one message on the roof. Only one neighbor can pick it up within seven days and send back a thank-you. Open **午夜电台** (Midnight Radio) to read tonight's question and a random answer. The question changes at 06:00 Beijing time every day. This station is a text exchange. The night radio in the upper right plays music.
+Each night, a resident can leave one message on the roof. Only one neighbor can pick it up within seven days and send back a thank-you. Open **Midnight Radio** to read tonight's question and a random answer. The question changes at 06:00 Beijing time every day. This station is a text exchange. The night radio in the upper right plays music.
 
-When you have unread messages, the roof shows **昨夜回音**. It collects notes, messages in bottles, stars and thanks. The app displays received lights and radio posts only for the evening. The server keeps a plaintext copy. Keep personal information out of messages. See [lights, submissions and replies](docs/PORCH.md).
+When you have unread messages, the roof shows **Last Night’s Echoes**. It collects notes, messages in bottles, stars and thanks. The app displays received lights and radio posts only for the evening. The server keeps a plaintext copy. Keep personal information out of messages. See [lights, submissions and replies](docs/PORCH.md).
 
 <p align="center">
   <img src="docs/moods.png" alt="The apartment's mood map" width="260">
@@ -62,7 +64,7 @@ When you have unread messages, the roof shows **昨夜回音**. It collects note
   <img src="docs/observation.png" alt="A 2 AM observation poster marked as a simulation" width="260">
 </p>
 
-**Who feels the same tonight?** Share your mood to see how many residents feel the same way right now. At 02:00 Beijing time each night the server saves a [2 AM observation](docs/API.md#两点观察). If fewer than ten residents with lights on have public moods, the summary counts only lights. Open it from the rooftop, mood map or group photo. Press and hold to save the picture, or copy the link to that edition.
+**Who feels the same tonight?** Share your mood to see how many residents feel the same way right now. At 02:00 Beijing time each night the server saves a [2 AM Recap](docs/API.md#两点观察). If fewer than ten residents with lights on have public moods, the summary counts only lights. Open it from the rooftop, mood map or group photo. Press and hold to save the picture, or copy the link to that edition.
 
 ## What's keeping you up?
 
@@ -83,9 +85,9 @@ When you have unread messages, the roof shows **昨夜回音**. It collects note
 ## Visit a neighbor
 
 1. Your window lights up when you're online and goes dark within about half a minute of moving the page into the background or losing the connection. You can also switch it off yourself.
-2. Copy the link from **我的房间** (My room) and open it in another browser or a private window. Visitors can explore and read public notes freely. Knocking and posting require a room. After moving in, visitors return to the same neighbor with their unsent draft. Drafts stay in page memory until sent or the page is reloaded. Both the author and the room owner can remove a note.
-3. New buildings start empty. Choose **随机串门** (Random visit) to meet neighbors whose lights are on. Existing buildings keep their room numbers and history. Legacy sample rooms stay out of the building and group photos. The radio has three original tracks and starts muted.
-4. Choose **全楼合影** (Building photo) to save the current scene as a PNG or pick a date to see the building as it looked at 02:00 Beijing time. Each image covers 20 floors. You can also export a postcard from inside a room.
+2. Copy the link from **My Room** and open it in another browser or a private window. Visitors can explore and read public notes freely. Knocking and posting require a room. After moving in, visitors return to the same neighbor with their unsent draft. Drafts stay in page memory until sent or the page is reloaded. Both the author and the room owner can remove a note.
+3. New buildings start empty. Choose **Visit** to meet neighbors whose lights are on. Existing buildings keep their room numbers and history. Legacy sample rooms stay out of the building and group photos. The radio has three original tracks and starts muted.
+4. Choose **Group Photo** to save the current scene as a PNG or pick a date to see the building as it looked at 02:00 Beijing time. Each image covers 20 floors. You can also export a postcard from inside a room.
 
 <p align="center">
   <img src="docs/mobile.png" alt="Two columns of apartment windows on a phone" width="285">
@@ -95,7 +97,7 @@ When you have unread messages, the roof shows **昨夜回音**. It collects note
 
 ## Come back tomorrow night
 
-**Messages in bottles.** Once you've moved in, write to a random neighbor whose light is on. If nobody is online, the bottle floats until a neighbor picks it up. Only one person can receive it. They can write back once and send a star. Look under **寄出** (Sent) for replies.
+**Messages in bottles.** Once you've moved in, write to a random neighbor whose light is on. If nobody is online, the bottle floats until a neighbor picks it up. Only one person can receive it. They can write back once and send a star. Look under **Sent** for replies.
 
 **Windowsill collection.** Enter your room on your 2nd, 3rd and 7th visiting days to unlock the moon rabbit lamp, cherry tree and star tracker. Days follow Beijing time. Missing a day won't reset your progress.
 

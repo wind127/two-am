@@ -83,7 +83,7 @@ test('空楼不显示示例房，首位住户保留一楼门牌和单层合影',
 })
 test('两位陌生人 · 房间链接、敲窗、便签、熄灯、重亮', async ({ start: owner, browser, house }) => {
   await join(owner)
-  const neighbor = await browser.newPage()
+  const neighbor = await browser.newPage({ locale: 'zh-CN' })
   try {
     await neighbor.goto(house.url + '/?room=1')
     await expect(neighbor.locator('#title')).toContainText('101 室')
@@ -328,7 +328,7 @@ test('漂流瓶 · 无人时投瓶，捞起回信、自动收星、举报屏蔽�
   browser,
   house,
 }) => {
-  const receiver = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+  const receiver = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
   try {
     await join(sender)
     await sender.locator('#close').click()
@@ -456,7 +456,7 @@ test('情绪地图 · 预览不发布，按亮灯和选择实时更新，访客�
   await p.locator('#moods').click()
   await p.locator('[data-mood=hope]').click()
   await expect(p.locator('#my-choice')).toBeHidden()
-  const visitor = await browser.newPage({ reducedMotion: 'reduce' })
+  const visitor = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'reduce' })
   try {
     await visitor.goto(house.url)
     await expect(visitor.locator('#room-1')).toBeVisible()

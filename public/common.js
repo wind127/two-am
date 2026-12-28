@@ -1,4 +1,6 @@
 import { icon } from './icons.js'
+import { t } from './i18n.js'
+import { localizeError } from './errors.js'
 export const $ = (selector) => document.querySelector(selector)
 export const dialog = $('#dialog')
 export const body = $('#content')
@@ -35,9 +37,9 @@ export async function api(path, data, options = {}) {
     response = await fetch('/api/' + path, params)
     result = await response.json()
   } catch {
-    throw new Error('暂时连不上公寓，请检查网络再试')
+    throw new Error(t('暂时连不上公寓，请检查网络再试', 'Can’t reach the building. Check your connection and try again.'))
   }
-  if (!response.ok) throw new Error(result.error || '暂时无法完成，请稍后再试')
+  if (!response.ok) throw new Error(localizeError(result.error || '暂时无法完成，请稍后再试'), { cause: result.error })
   return result
 }
 

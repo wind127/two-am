@@ -188,6 +188,33 @@ header {
 .tools {
   gap: 10px;
 }
+.language {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  width: 60px;
+  font: 17px/1 var(--pixel);
+}
+.language::after {
+  content: '';
+  border: 4px solid transparent;
+  border-top-color: var(--muted);
+  margin-top: 5px;
+}
+.language:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#language {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  min-height: 100%;
+  padding: 0;
+}
 .clock {
   gap: 8px;
   color: #dcdbff;
@@ -864,6 +891,9 @@ select option:disabled {
 }
 dialog .feedback:not(:empty) {
   bottom: 6vh;
+  inset-inline: 0;
+  margin-inline: auto;
+  transform: none;
 }
 @media (hover: hover) {
   #brand:hover {
@@ -1111,7 +1141,8 @@ dialog .feedback:not(:empty) {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
+    /* Even a tiny duration animates responsive font sizes for one frame. */
+    transition: none !important;
     animation-duration: 0.01ms !important;
   }
 }
@@ -1137,5 +1168,120 @@ dialog .feedback:not(:empty) {
   40%,
   80% {
     transform: translateX(3px);
+  }
+}
+
+/* Longer English labels need room on small screens. */
+:root:lang(en) {
+  --ui: system-ui, sans-serif;
+  --pixel: Pixel, system-ui, sans-serif;
+}
+:lang(en) .field span {
+  flex-shrink: 1;
+}
+:lang(en) .options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:lang(en) .options label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+}
+:lang(en) #reroll {
+  align-self: end;
+}
+:lang(en) #roomForm > .field span {
+  min-width: 72px;
+}
+:lang(en) dialog button {
+  white-space: normal;
+  line-height: 1.2;
+}
+:lang(en) #growth {
+  gap: 10px;
+}
+:lang(en) #growth-status {
+  text-align: right;
+}
+@media (max-width: 860px) {
+  :lang(en) .rooftop button {
+    font-size: 16px;
+    padding-inline: 8px;
+  }
+  :lang(en) .tools button:not(.square) {
+    padding-inline: 8px;
+  }
+  :lang(en) nav button {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .language {
+    min-height: 38px;
+    width: 47px;
+    gap: 4px;
+    font-size: 16px;
+  }
+  :lang(en) nav {
+    width: min(96%, 470px);
+    grid-template-columns: 0.8fr 1fr 1.5fr 1.15fr;
+  }
+  :lang(en) nav button {
+    font-size: clamp(14px, 3.8vw, 17px);
+    white-space: normal;
+    line-height: 1.05;
+    padding: 6px 2px;
+    justify-content: flex-start;
+  }
+  :lang(en) nav button > span:not([data-icon], #unread) {
+    display: grid;
+    align-content: center;
+    min-height: 2.1em;
+    text-wrap: balance;
+  }
+  :lang(en) .rooftop {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(94%, 390px);
+  }
+  :lang(en) .rooftop button {
+    padding-inline: 3px;
+    font-size: clamp(14px, 4vw, 17px);
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.1;
+  }
+  :lang(en) .rooftop button:nth-child(3)::before {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .clock span {
+    display: none;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .clock {
+    margin-right: 0;
+  }
+  :lang(en) #roomForm > .field {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+  }
+  :lang(en) .switches button {
+    font-size: 15px;
+  }
+}
+@media (min-width: 356px) and (max-width: 390px) {
+  header {
+    padding-inline: 9px;
+  }
+  .tools .clock {
+    font-size: 16px;
+  }
+  .tools {
+    gap: 4px;
   }
 }

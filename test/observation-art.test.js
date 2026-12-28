@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
-import { drawObservation, drawLightScene } from '../public/observation-art.js'
+import { drawObservation, drawLightScene, observationDescription } from '../public/observation-art.js'
 
 const sample = { date: '2026-12-12', online: 32, counts: [2, 9, 5, 3, 1, 0] }
 
@@ -50,6 +50,15 @@ test('a small or empty sample keeps every category off the card and preserves th
   assert.deepEqual(tooFew.pixels, hidden.pixels)
   const minimum = render({ ...sample, counts: [1, 4, 2, 1, 1, 1] })
   assert.ok(minimum.labels.includes('10 人公开心情'))
+})
+
+test('recap alt text follows the same demo labeling and minimum sample as the image', () => {
+  assert.match(observationDescription(sample), /^2026-12-12.*32 位住户.*想念2人.*休息0人/)
+  assert.match(observationDescription({ ...sample, demo: true }), /^模拟数据/)
+  const small = observationDescription({ ...sample, counts: [0, 4, 2, 1, 1, 1] })
+  assert.equal(small, observationDescription({ ...sample, counts: null }))
+  assert.match(small, /不足十人/)
+  assert.doesNotMatch(small, /想念|赶工|晚睡|放空|期待|休息/)
 })
 
 test('export never reads identity, free text, or private room fields and is repeatable', () => {
