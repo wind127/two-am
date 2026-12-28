@@ -1,6 +1,11 @@
 // Three original miniatures. Schedule short phrases instead of starting a loop
 // in the background. AudioContext is created only by an explicit click.
-export const songs = ['安静', '街灯慢慢亮', '月球漫步', '末班电车']
+import { t } from './i18n.js'
+
+export const songs = () => t(
+  ['安静', '街灯慢慢亮', '月球漫步', '末班电车'],
+  ['Silence', 'Streetlights', 'Moonwalk', 'Last Train'],
+)
 const tunes = [
   null,
   {
@@ -94,7 +99,7 @@ export async function play(song) {
   if (!song) return
   const AudioEngine = window.AudioContext || window.webkitAudioContext
   if (!AudioEngine) {
-    player = new Audio('/radio/' + song + '.wav')
+    player = new Audio('./radio/' + song + '.wav')
     player.loop = true
     await player.play()
     if (request === generation) current = song

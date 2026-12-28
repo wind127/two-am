@@ -1,4 +1,6 @@
 import { icon } from './icons.js'
+import { t } from './i18n.js'
+import { localizeError } from './errors.js'
 export const $ = (selector) => document.querySelector(selector)
 export const dialog = $('#dialog')
 export const body = $('#content')

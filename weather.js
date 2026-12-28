@@ -1,12 +1,14 @@
 // One transparent layer, painted after the skyline but before the apartment.
 // The caller clears it and advances frame at 12 fps. Frame 0 is also composed
 // for reduced-motion mode and for a still photograph.
+import { t } from './i18n.js'
+
 export const weatherNames = Object.freeze({
-  clear: '晴夜',
-  rain: '细雨',
-  snow: '落雪',
-  storm: '雷雨',
-  meteor: '流星雨',
+  get clear() { return t('晴夜', 'Clear') },
+  get rain() { return t('细雨', 'Drizzle') },
+  get snow() { return t('落雪', 'Snow') },
+  get storm() { return t('雷雨', 'Storm') },
+  get meteor() { return t('流星雨', 'Meteors') },
 })
 
 const washes = {

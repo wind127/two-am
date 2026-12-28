@@ -1,8 +1,12 @@
 import { drawSky } from './sky.js'
 import { drawRoof } from './roof.js'
 import { drawRoom } from './room-art.js'
+import { t, locale } from './i18n.js'
 
-export const activities = ['赶工', '读书', '听歌', '画画', '发呆']
+export const activities = () => t(
+  ['赶工', '读书', '听歌', '画画', '发呆'],
+  ['Working', 'Reading', 'Listening', 'Drawing', 'Daydreaming'],
+)
 export const number = (id) => Math.ceil(id / 3) * 100 + ((id - 1) % 3) + 1
 const windows = new Map()
 const visible = new Set()
@@ -74,16 +78,17 @@ export function build(visit) {
       windows.set(room.id, el)
       observer.observe(el)
     }
-    const key = JSON.stringify([room, me])
+    const key = JSON.stringify([room, me, locale()])
     if (el.key !== key) {
       el.key = key
       el.room = room
-      const doing = room.lit ? activities[room.activity] : '已熄灯'
+      const doing = room.lit ? activities()[room.activity] : t('已熄灯', 'Lights out')
       el.className = 'window' + (room.lit ? '' : ' dim') + (mine ? ' mine' : '')
-      const who = mine ? '我的房间' : room.name
+      const who = mine ? t('我的房间', 'My Room') : room.name
       el.setAttribute(
         'aria-description',
-        `${number(room.id)} 室${mine ? '，' + room.name : room.demo ? '，示例房间' : ''}`
+        t(`${number(room.id)} 室`, `Room ${number(room.id)}`) +
+          (mine ? t('，', ', ') + room.name : room.demo ? t('，示例房间', ', Sample room') : '')
       )
       el.querySelector('.who').textContent = who
       el.querySelector('.doing').textContent = doing
@@ -94,7 +99,7 @@ export function build(visit) {
   let lastIds
   return ({ rooms, me }, weather) => {
     const ordered = rooms.slice().sort((a, b) => Math.ceil(b.id / 3) - Math.ceil(a.id / 3) || a.id - b.id)
-    const ids = ordered.map((r) => r.id).join(',')
+    const ids = locale() + ':' + ordered.map((r) => r.id).join(',')
     const elements = ordered.map((r) => update({ ...r, weather }, me))
     if (lastIds !== ids) {
       const kept = new Set(elements)
@@ -118,7 +123,7 @@ export function build(visit) {
           const slot = document.createElement('div')
           slot.className = 'window shutter'
           slot.setAttribute('aria-hidden', 'true')
-          slot.innerHTML = '<div class="blind"></div><span class="strip">窗帘已拉上</span>'
+          slot.innerHTML = `<div class="blind"></div><span class="strip">${t('窗帘已拉上', 'Curtains closed')}</span>`
           if (i === 1) slot.innerHTML += `<span class="floor">${String(floor).padStart(2, '0')}F</span>`
           layout.push(slot)
         }

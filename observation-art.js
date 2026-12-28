@@ -1,11 +1,16 @@
 // A rooftop overlooking the canal. The same original pixel scene is animated
 // in the launch reel. Only the printed figures represent a measurement.
+import { t } from './i18n.js'
+
 const ink = '#11132f'
 const milk = '#fff1d3'
 const amber = '#ffd183'
 const mint = '#92edd2'
 const violet = '#c7c2ee'
-const labels = ['想念', '赶工', '晚睡', '放空', '期待', '休息']
+const moodLabels = () => t(
+  ['想念', '赶工', '晚睡', '放空', '期待', '休息'],
+  ['Miss', 'Work', 'Stay', 'Drift', 'Hope', 'Rest'],
+)
 const accents = ['#ff9fba', '#ffca72', '#bba6ff', '#83d5ff', '#91ecb9', '#ffad7e']
 
 function noise(seed) {
@@ -315,6 +320,25 @@ function validNumber(n) {
   return Number.isSafeInteger(n) && n >= 0
 }
 
+// Apply the same privacy threshold to the exported card and its description.
+function moodTotal(counts) {
+  const total = counts?.reduce((a, b) => a + b, 0) ?? 0
+  return total >= 10 ? total : 0
+}
+
+export function observationDescription({ date, online, counts, demo }) {
+  const sample = demo ? t('模拟数据 · ', 'Demo data · ') : ''
+  const heading = t(
+    date + ' 凌晨两点，' + online + ' 位住户亮灯。',
+    `${date} at 2 AM Beijing time. ${online} ${online === 1 ? 'window was' : 'windows were'} lit. `,
+  )
+  const labels = moodLabels()
+  const details = moodTotal(counts)
+    ? counts.map((n, i) => labels[i] + t(n + '人', ' ' + n)).join(t('，', ', '))
+    : t('自愿公开心情的人数不足十人。', 'Fewer than ten residents shared a mood.')
+  return sample + heading + details
+}
+
 export function drawObservation(canvas, { date, online, counts, demo = false }) {
   const stamp = new Date(date + 'T00:00:00Z')
   if (
@@ -330,7 +354,7 @@ export function drawObservation(canvas, { date, online, counts, demo = false }) 
         !Array.from(counts).every(validNumber) ||
         counts.reduce((a, b) => a + b, 0) > online))
   )
-    throw new Error('两点观察数据不完整，请稍后再试')
+    throw new Error(t('两点观察数据不完整，请稍后再试', 'The 2 AM Recap is incomplete. Try again later.'))
 
   canvas.width = 1080
   canvas.height = 1440
@@ -342,42 +366,47 @@ export function drawObservation(canvas, { date, online, counts, demo = false }) 
   block(0, 0, 360, 480, ink)
   drawLightScene(ctx, { lights: online })
   sparkle(24, 24, mint)
-  text('夜猫公寓', 35, 25, 16, mint, 66)
+  text(t('夜猫公寓', 'Two AM'), 35, 25, 16, mint, 66)
   if (demo) {
     block(110, 13, 73, 22, amber)
-    text('模拟数据', 146, 25, 14, ink, 62, 'center')
+    text(t('模拟数据', 'DEMO'), 146, 25, 14, ink, 62, 'center')
   }
-  text(date.replaceAll('-', '.') + '  02:00', 339, 25, 16, violet, 147, 'right')
+  const stampText = t(date.replaceAll('-', '.') + '  02:00', date + '  2 AM')
+  text(stampText, 339, 25, 16, violet, 147, 'right')
 
-  for (const [str, y, color] of [['凌晨两点，', 67, milk], ['还有谁没睡？', 105, amber]]) {
+  const title = [[t('凌晨两点，', "Who's still"), 67, milk], [t('还有谁没睡？', 'awake?'), 105, amber]]
+  for (const [str, y, color] of title) {
     text(str, 21, y + 3, 30, '#803e5e', 187)
     text(str, 21, y, 30, color, 187)
   }
 
-  // The server suppresses small samples. Keep the same safeguard when
-  // rendering previously saved observations or an independently built card.
-  const total = counts?.reduce((a, b) => a + b, 0) ?? 0
-  if (total >= 10) {
-    text(online + ' 扇窗还亮着', 21, 301, 22, milk, 170)
-    text(total + ' 人公开心情', 339, 302, 16, mint, 133, 'right')
+  const lights = t(online + ' 扇窗还亮着', online + (online === 1 ? ' window lit' : ' windows lit'))
+  const total = moodTotal(counts)
+  if (total) {
+    text(lights, 21, 301, 22, milk, 170)
+    text(t(total + ' 人公开心情', total + ' moods shared'), 339, 302, 16, mint, 133, 'right')
+    const labels = moodLabels()
+    const offset = t(42, 50)
+    const span = 104 - offset
     counts.forEach((count, i) => {
       const x = 21 + 168 * (i % 2)
       const y = 339 + Math.floor(i / 2) * 32
-      text(labels[i], x, y, 16, '#f0edff', 35)
-      block(x + 42, y - 3, 62, 7, '#302d55')
-      const width = count ? Math.max(1, Math.round((62 * count) / total)) : 0
-      if (width) block(x + 42, y - 3, width, 7, accents[i])
+      text(labels[i], x, y, 16, '#f0edff', offset - 7)
+      block(x + offset, y - 3, span, 7, '#302d55')
+      const width = count ? Math.max(1, Math.round((span * count) / total)) : 0
+      if (width) block(x + offset, y - 3, width, 7, accents[i])
       text(String(count), x + 150, y, 18, accents[i], 43, 'right')
     })
   } else {
-    text(online + ' 扇窗还亮着', 180, 304, 26, amber, 308, 'center')
+    text(lights, 180, 304, 26, amber, 308, 'center')
     for (const i of [-1, 0, 1]) sparkle(180 + i * 24, 340, i ? violet : mint)
-    text('心情样本不足，今晚只数灯火。', 180, 372, 16, violet, 310, 'center')
-    text('也许，有人正和你看着同一轮月亮。', 180, 401, 16, milk, 310, 'center')
+    text(t('心情样本不足，今晚只数灯火。', 'Too few moods to show tonight.'), 180, 372, 16, violet, 310, 'center')
+    text(t('也许，有人正和你看着同一轮月亮。', "Maybe we're watching the same moon."), 180, 401, 16, milk, 310, 'center')
   }
 
   for (let x = 21; x < 336; x += 8) block(x, 428, 4, 1, '#565280')
-  text('北京时间  ·  仅统计公寓内自愿公开的心情', 180, 452, 14, violet, 318, 'center')
+  const footer = t('北京时间  ·  仅统计公寓内自愿公开的心情', 'Beijing time  ·  Only moods shared by choice')
+  text(footer, 180, 452, 14, violet, 318, 'center')
   ctx.restore()
   return canvas
 }

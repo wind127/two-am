@@ -125,6 +125,19 @@
   margin-top: 12px;
   padding-top: 10px;
 }
+.postbar:lang(en) button {
+  padding-inline: 12px;
+  font: 17px var(--pixel);
+}
+#mood-line:lang(en) span,
+dialog:lang(en) .future-item button,
+dialog:lang(en) #hourly,
+dialog:lang(en) #cancel-mood {
+  flex-shrink: 0;
+}
+.future-item:lang(en) small {
+  text-wrap: balance;
+}
 #print canvas {
   width: min(100%, 44vh);
   margin: auto;
@@ -240,3 +253,12 @@
     font-size: 14px;
   }
 }
+
+#solo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;background:#191934ef;border-bottom:1px solid #565585;font-size:14px;padding:4px 12px;column-gap:20px}
+#solo b,#solo-day{color:var(--gold)}
+#solo button{min-height:36px;margin:3px 0 3px 9px;padding:0 12px;color:var(--mint);font:16px var(--pixel)}
+#solo-day{display:inline-block;min-width:56px}
+#share{display:none!important}
+dialog .bar h2:after{content:"试住";font-size:14px;margin-left:9px;color:var(--mint)}
+:lang(en) dialog .bar h2:after{content:"Preview"}
+@media(max-width:480px){header{padding-top:9px}.intro{padding-top:9px}#solo{font-size:14px}#solo button{min-height:33px}}

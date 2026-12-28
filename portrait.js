@@ -1,56 +1,57 @@
 import { drawRoom } from './room-art.js'
 import { drawSky } from './sky.js'
 import { drawWeather } from './weather.js'
+import { isEnglish, isSolo, locale, t } from './i18n.js'
 
 // Friendly nicknames for the last seven calendar dates. No content analysis,
 // comparison to other residents or long-lived profile is involved.
 export function personality({ days, sent, received, replies, replied = replies, stars }) {
   if (replied > 0)
     return {
-      title: '晚安回信员',
-      desc: '海上有去信，也有你的回音。',
-      reason: '你给收到的漂流瓶写过回信。',
+      title: t('晚安回信员', 'Midnight Pen Pal'),
+      desc: t('海上有去信，也有你的回音。', 'Your reply sails back across the sea.'),
+      reason: t('你给收到的漂流瓶写过回信。', 'You replied to a message in a bottle.'),
       accent: '#91efda',
     }
   if (stars > 0)
     return {
-      title: '星光收藏家',
-      desc: '寄出一封信，收下一颗星。',
-      reason: '有人给你的漂流瓶送了星星。',
+      title: t('星光收藏家', 'Star Collector'),
+      desc: t('寄出一封信，收下一颗星。', 'A letter went out. A star came back.'),
+      reason: t('有人给你的漂流瓶送了星星。', 'Someone gave your bottle a star.'),
       accent: '#ffdc86',
     }
   if (sent > 0)
     return {
-      title: '深海投信人',
-      desc: '把没说完的半句话交给海。',
-      reason: '你放出过漂流瓶。',
+      title: t('深海投信人', 'Ocean Messenger'),
+      desc: t('把没说完的半句话交给海。', 'The sea carries your unspoken words.'),
+      reason: t('你放出过漂流瓶。', 'You sent a message in a bottle.'),
       accent: '#97e7ff',
     }
   if (days >= 4)
     return {
-      title: '月光收藏家',
-      desc: '月亮每晚都来，你也常在。',
-      reason: '最近七天里，你至少有四天来过公寓。',
+      title: t('月光收藏家', 'Moon Collector'),
+      desc: t('月亮每晚都来，你也常在。', 'The moon is a regular. So are you.'),
+      reason: t('最近七天里，你至少有四天来过公寓。', 'You visited on at least four of the past seven days.'),
       accent: '#ffdb8d',
     }
   if (received > 0)
     return {
-      title: '潮汐听众',
-      desc: '潮水捎来一句问候。',
-      reason: '有漂流瓶来到你的窗边。',
+      title: t('潮汐听众', 'Tide Listener'),
+      desc: t('潮水捎来一句问候。', 'The tide brought you a hello.'),
+      reason: t('有漂流瓶来到你的窗边。', 'A message in a bottle reached your window.'),
       accent: '#bcbcff',
     }
   if (days >= 2)
     return {
-      title: '窗边旅人',
-      desc: '留一扇窗，给路过的晚风。',
-      reason: '最近七天里，你在不同的日子来过公寓。',
+      title: t('窗边旅人', 'Window Wanderer'),
+      desc: t('留一扇窗，给路过的晚风。', 'An open window for the night breeze.'),
+      reason: t('最近七天里，你在不同的日子来过公寓。', 'You visited on more than one day this past week.'),
       accent: '#ffb4bf',
     }
   return {
-    title: '夜色漫游者',
-    desc: '慢慢来，整条街的灯都在。',
-    reason: '最近七天的到访记录还不到两天。',
+    title: t('夜色漫游者', 'Night Wanderer'),
+    desc: t('慢慢来，整条街的灯都在。', 'Take your time. The lights are on.'),
+    reason: t('最近七天的到访记录还不到两天。', 'You visited on fewer than two of the past seven days.'),
     accent: '#ffd49a',
   }
 }
@@ -61,11 +62,15 @@ const gold = '#ffcd78'
 const scale = 4
 
 function period(endDate) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) throw new Error('报告缺少有效的截止日')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) throw new Error(t('报告缺少有效的截止日', 'The report needs an end date.'))
   const end = new Date(endDate + 'T00:00:00Z')
   if (!Number.isFinite(end.getTime()) || end.toISOString().slice(0, 10) !== endDate)
-    throw new Error('报告日期无效')
+    throw new Error(t('报告日期无效', 'Invalid report date.'))
   const start = new Date(end.getTime() - 6 * 86400000)
+  if (isEnglish()) {
+    const format = new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' })
+    return format.formatRange(start, end)
+  }
   const stamp = (date) => date.toISOString().slice(0, 10).replaceAll('-', '.')
   return stamp(start) + ' – ' + stamp(end).slice(start.getUTCFullYear() === end.getUTCFullYear() ? 5 : 0)
 }
@@ -79,14 +84,14 @@ function decoration({ theme, layout, activity, pet, decor, avatar, weather }) {
 export async function portrait(stats, room) {
   const range = period(stats.endDate ?? stats.to)
   const cells = [
-    ['到访', stats.days],
-    ['投瓶', stats.sent],
-    ['收信', stats.received],
-    ['回信', stats.replied ?? stats.replies],
-    ['获星', stats.stars],
+    [t('到访', 'Days'), stats.days],
+    [t('投瓶', 'Sent'), stats.sent],
+    [t('收信', 'Inbox'), stats.received],
+    [t('回信', 'Replies'), stats.replied ?? stats.replies],
+    [t('获星', 'Stars'), stats.stars],
   ]
   if (stats.days > 7 || cells.some(([, n]) => !Number.isSafeInteger(n) || n < 0))
-    throw new Error('近七日数据不完整，请稍后再试')
+    throw new Error(t('近七日数据不完整，请稍后再试', 'Weekly data is incomplete. Please try again later.'))
   const { title, desc, accent } = personality(stats)
   const canvas = document.createElement('canvas')
   canvas.width = 240 * scale
@@ -94,7 +99,7 @@ export async function portrait(stats, room) {
   const ctx = canvas.getContext('2d')
   ctx.scale(scale, scale)
   ctx.imageSmoothingEnabled = false
-  await document.fonts?.load('16px Pixel', title + desc + '夜猫公寓').catch(() => {})
+  await document.fonts?.load('16px Pixel', title + desc + t('夜猫公寓', 'Two AM')).catch(() => {})
 
   function rect(x, y, w, h, color) {
     ctx.fillStyle = color
@@ -120,9 +125,11 @@ export async function portrait(stats, room) {
     sparkle(x, 17, accent)
     rect(dir < 0 ? x - 24 : x + 6, 17, 18, 1, '#afa6de80')
   }
-  text('单人试住 · 示例', 120, 18, 12, accent, 82)
-  text(title, 120, 49, 26, '#844769', 154)
-  text(title, 120, 46, 26, cream, 154)
+  const badge = isSolo() ? t('单人试住 · 示例', 'Solo Preview') : t('我的深夜人格', 'My Night Type')
+  text(badge, 120, 18, 12, accent, 82)
+  const titleSize = isEnglish() ? 19 : 26
+  text(title, 120, 49, titleSize, '#844769', 154)
+  text(title, 120, 46, titleSize, cream, 154)
   text(desc, 120, 69, 12, ink, 211)
   text(desc, 120, 68, 12, '#f6efff', 211)
 
@@ -163,17 +170,17 @@ export async function portrait(stats, room) {
     rect(x - 2, 228, 7, 3, ink)
   }
   for (let x = 36; x < 206; x += 6) rect(x, 229, 3, 1, '#cf9f88')
-  text('近七日', 62, 218, 11, '#814552', 44)
+  text(t('近七日', '7 days'), 62, 218, 11, '#814552', 44)
   text(range, 145, 218, 11, '#724356', 113)
   cells.forEach(([label, n], i) => {
     const x = 50 + 35 * i
-    text(String(n) + (i === 0 ? '天' : ''), x, 243, 16, ink, 32)
-    text(label, x, 260, 11, '#663e54', 32)
+    text(String(n) + (i === 0 ? t('天', '') : ''), x, 243, 16, ink, 32)
+    text(label, x, 260, isEnglish() ? 10 : 11, '#663e54', 32)
     if (i) rect(x - 18, 240, 1, 21, '#e7bf9f')
   })
 
   rect(0, 278, 240, 42, '#111431b8')
-  text('夜 猫 公 寓', 120, 289, 12, accent, 90)
-  text('凌晨两点，还有谁没睡？', 120, 306, 11, '#f3eaff', 184)
+  text(t('夜 猫 公 寓', 'T W O   A M'), 120, 289, 12, accent, 90)
+  text(t('凌晨两点，还有谁没睡？', "Who's still awake?"), 120, 306, 11, '#f3eaff', 184)
   return canvas
 }
