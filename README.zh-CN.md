@@ -19,6 +19,8 @@
 在本机运行 https://github.com/wind127/two-am，保留已有房间，验证 /healthz 后给我地址和备份命令。
 ```
 
+**需要中英文切换？** 用下方命令克隆 `main`，也可以[下载主分支 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip) 并解压。[玩家端语言切换](https://github.com/wind127/two-am/commit/40c740b2aa8ae2c6b06dde1e78417de8938275c1)在 `v4.0.1` 之后加入。使用 ZIP 时，在解压目录运行 `node server.js` 即可。
+
 [在线试住](https://wind127.github.io/two-am/)适合一个人熟悉玩法。要让多位住户共用一栋楼，准备好 Git 和 **Node.js 22.17 或更新的 22.x 版本**，无需安装 npm 依赖。升级已有公寓前先[备份](docs/DEPLOY.md)，沿用原来的数据目录和地址。
 
 ```sh
@@ -120,7 +122,7 @@ docker run -d --name two-am -p 3000:3000 -v two-am-data:/var/lib/two-am two-am:l
 
 ## 观察试住效果
 
-[4.0 版本交接](docs/HANDOFF.md) · [值班室](docs/OPS.md) · [按夜统计样例](docs/night-metrics-demo.html) · [两点观察样图](docs/observation.png)
+[4.0 版本交接](docs/HANDOFF.md) · [值班室（仅中文）](docs/OPS.md) · [按夜统计样例](docs/night-metrics-demo.html) · [两点观察样图](docs/observation.png)
 
 从[首批试住计划](docs/PILOT.md)开始。第一批可以先邀请 30 人，开启[小范围试住门禁](docs/TRIAL.md)。样本足够后再分批扩大。另备有[推广文案和短片](docs/LAUNCH.md)。
 

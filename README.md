@@ -19,6 +19,8 @@ The residents, messages, dates and statistics shown here are fictional. [Downloa
 Run https://github.com/wind127/two-am locally, preserve existing rooms, verify /healthz and give me the URL and backup command.
 ```
 
+**Want English and Simplified Chinese?** Clone `main` as shown below or [download the main branch ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip). The [player language switch](https://github.com/wind127/two-am/commit/40c740b2aa8ae2c6b06dde1e78417de8938275c1) was added after `v4.0.1`. If you use the ZIP, extract it and run `node server.js` in the extracted folder.
+
 [Try the solo preview](https://wind127.github.io/two-am/) to explore the building on your own. For a building with multiple residents, use Git and **Node.js 22.17 or later in the 22.x series**. No npm install is needed. [Back up an existing building](docs/DEPLOY.md) before upgrading and keep its data directory and URL.
 
 ```sh
@@ -120,11 +122,11 @@ A local link works only on the same computer. To share a building, run a persist
 
 ## Evaluate a trial stay
 
-[4.0 handoff](docs/HANDOFF.md) · [Operations console](docs/OPS.md) · [Sample nightly metrics](docs/night-metrics-demo.html) · [2 AM sample poster](docs/observation.png)
+[4.0 handoff](docs/HANDOFF.md) · [Operations console (Chinese only)](docs/OPS.md) · [Sample nightly metrics](docs/night-metrics-demo.html) · [2 AM sample poster](docs/observation.png)
 
 Start with the [pilot plan](docs/PILOT.md). Try inviting 30 people in the first group and enable [limited trial access](docs/TRIAL.md). Expand in stages once the sample is large enough. [Launch copy and videos](docs/LAUNCH.md) are available.
 
-Run `npm run ops` for the [local operations console](docs/OPS.md), reports and two sets of live metrics. `npm run metrics:night` starts a new night at 06:00 Beijing time and tracks time to move in, interaction and response within 24 hours, returns on the second and seventh nights, and move-ins from shared links. Run `npm run metrics:night-demo` with fictional residents to check the [nightly definitions](docs/NIGHT-METRICS.md).
+Run `npm run ops` for the [local operations console (Chinese only)](docs/OPS.md), reports and two sets of live metrics. `npm run metrics:night` starts a new night at 06:00 Beijing time and tracks time to move in, interaction and response within 24 hours, returns on the second and seventh nights, and move-ins from shared links. Run `npm run metrics:night-demo` with fictional residents to check the [nightly definitions](docs/NIGHT-METRICS.md).
 
 Run `npm run metrics` for local counts deduplicated by browser. `node scripts/metrics.js --html data/pilot-01.html` creates a new local-only report. Run `npm run metrics:demo` to check the calculation with 420 fictional visitors.
 
