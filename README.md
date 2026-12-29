@@ -16,7 +16,7 @@ The residents, messages, dates and statistics shown here are fictional. [Downloa
 **One-line setup prompt** for a local AI assistant
 
 ```text
-Run https://github.com/wind127/two-am locally, preserve existing rooms, verify /healthz and give me the URL and backup command.
+Run https://github.com/wind127/two-am locally without changing existing rooms, confirm that /healthz on the printed port returns HTTP 200 with ok set to true and give me the apartment URL and backup command.
 ```
 
 **Want English and Simplified Chinese?** Clone `main` as shown below or [download the main branch ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip). The [player language switch](https://github.com/wind127/two-am/commit/40c740b2aa8ae2c6b06dde1e78417de8938275c1) was added after `v4.0.1`. If you use the ZIP, extract it and run `node server.js` in the extracted folder.
@@ -29,7 +29,10 @@ cd two-am
 node server.js
 ```
 
-Open [the local apartment](http://127.0.0.1:3000/) and click **Light Up My Room**. Look for the pet and lamp choices. If you lack Git, [download the ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip), extract it and run `node server.js` in the folder with that file. Windows users can double-click `start-two-am.cmd`.
+1. **Check the service.** Append `/healthz` to the address printed in the terminal. The default [health check](http://127.0.0.1:3000/healthz) returns HTTP 200 and `{"ok":true}` when the server is ready.
+2. **Check the move-in screen.** Open [the local apartment](http://127.0.0.1:3000/) on the same port and click **Light Up My Room**. Look for the pet and lamp choices. The health check alone does not create a room.
+
+On Windows you can also double-click `start-two-am.cmd` in the extracted folder.
 
 Keep one instance running. Press Ctrl+C to stop, then run the same command in the same folder to restart. Rooms live in `data/two-am.sqlite`. Your room key is a cookie, so keep the original browser profile and its site data. Run `node scripts/backup.js` with the default settings to make a verified backup and store a copy privately. Test changes with a separate profile and temporary data directory.
 

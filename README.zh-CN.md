@@ -16,7 +16,7 @@
 **一键部署 Prompt**　复制给本机 AI 助手。
 
 ```text
-在本机运行 https://github.com/wind127/two-am，保留已有房间，验证 /healthz 后给我地址和备份命令。
+请在本机运行 https://github.com/wind127/two-am，保留已有房间，按终端显示的端口核对 /healthz 返回 HTTP 200 且 ok 为 true，给我公寓地址和备份命令。
 ```
 
 **需要中英文切换？** 用下方命令克隆 `main`，也可以[下载主分支 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip) 并解压。[玩家端语言切换](https://github.com/wind127/two-am/commit/40c740b2aa8ae2c6b06dde1e78417de8938275c1)在 `v4.0.1` 之后加入。使用 ZIP 时，在解压目录运行 `node server.js` 即可。
@@ -29,7 +29,10 @@ cd two-am
 node server.js
 ```
 
-打开[本机公寓](http://127.0.0.1:3000/)，点「点亮房间」，看到可选择的灯和宠物就可以入住了。没有 Git 时可[下载项目 ZIP](https://github.com/wind127/two-am/archive/refs/heads/main.zip)，解压后在含 `server.js` 的目录执行 `node server.js`，Windows 也可双击 `start-two-am.cmd`。
+1. **检查服务。** 在终端显示的地址后加上 `/healthz`。默认端口下打开[健康检查](http://127.0.0.1:3000/healthz)，返回 HTTP 200 和 `{"ok":true}` 表示服务已就绪。
+2. **检查入住界面。** 用同一端口打开[本机公寓](http://127.0.0.1:3000/)，点「点亮房间」，确认可以选择灯和宠物。只访问健康检查地址不会创建房间。
+
+Windows 用户也可以双击解压目录下的 `start-two-am.cmd` 启动。
 
 只运行一个实例，按 Ctrl+C 停止，重启时回到原目录运行同一命令。房间保存在 `data/two-am.sqlite`，钥匙在原浏览器的 Cookie 里，请保留站点数据。默认配置下用 `node scripts/backup.js` 生成校验过的备份，另存一份到私有位置。测试用临时数据目录和独立浏览器配置。
 
