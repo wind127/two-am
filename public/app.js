@@ -26,7 +26,8 @@ let asleep = false
 let needsVisit = true
 try {
   asleep = localStorage.getItem('twoam-sleep') === '1'
-  readThrough = Number(localStorage.getItem('twoam-inbox')) || 0
+  const inbox = Number(localStorage.getItem('twoam-inbox'))
+  if (Number.isSafeInteger(inbox) && inbox > 0) readThrough = inbox
 } catch {}
 const find = (id) => state?.rooms.find((r) => r.id === id)
 const mine = () => find(state?.me)
@@ -624,7 +625,7 @@ async function readNotes(id, silent = false, before = null) {
     if (order !== noteRequest || !list.isConnected) return
     if (id === state.me && notes.some((n) => n.id === state.inbox)) {
       readThrough = Math.max(readThrough, state.inbox)
-      $('#home').classList.remove('unread')
+      $('#home').classList.toggle('unread', state.due > 0)
       try {
         localStorage.setItem('twoam-inbox', String(readThrough))
       } catch {}

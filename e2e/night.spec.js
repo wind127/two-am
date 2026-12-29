@@ -82,6 +82,9 @@ test('空楼不显示示例房，首位住户保留一楼门牌和单层合影',
   await expect(p.locator('.poster canvas')).toHaveAttribute('height', '824')
 })
 test('两位陌生人 · 房间链接、敲窗、便签、熄灯、重亮', async ({ start: owner, browser, house }) => {
+  await owner.evaluate(() => localStorage.setItem('twoam-inbox', 'Infinity'))
+  await owner.reload()
+  await expect(owner.locator('#stats')).toHaveText('等你第一个入住')
   await join(owner)
   const neighbor = await browser.newPage({ locale: 'zh-CN' })
   try {
@@ -108,6 +111,8 @@ test('两位陌生人 · 房间链接、敲窗、便签、熄灯、重亮', asyn
     await expect(neighbor.locator('#notes')).toContainText('向晚')
     await expect(owner.locator('#knocks')).toContainText('1 次')
     await expect(owner.locator('#notes')).toContainText('今晚路过 <小城> & 明天见')
+    const readThrough = await owner.evaluate(() => Number(localStorage.getItem('twoam-inbox')))
+    expect(Number.isSafeInteger(readThrough) && readThrough > 0).toBe(true)
     await owner.locator('#notes').getByRole('button', { name: '移除', exact: true }).click()
     await owner.getByText('确认移除').click()
     await expect(neighbor.locator('#notes')).toContainText('空着')
